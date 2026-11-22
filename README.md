@@ -7,7 +7,7 @@ Tabular import, export and report engine for Symfony
 
 <p align="left">
     <a href="https://opensource.org/licenses/MIT" target="_blank"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License"></a>
-    <img src="https://img.shields.io/static/v1?label=stable&message=v1.16.4&color=0ea5e9" alt="Version">
+    <img src="https://img.shields.io/static/v1?label=stable&message=v1.17.0&color=0ea5e9" alt="Version">
 </p>
 
 Everything a management application needs to move tabular data across its own boundary: writing a
@@ -25,7 +25,7 @@ formula injection. This layer exists so that those three numbers become one, one
 Requirements
 ------------
 
-- PHP ^8.5
+- PHP ^8.6
 - Symfony ^7.4 || ^8.0
 
 Installation
