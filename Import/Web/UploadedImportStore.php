@@ -62,6 +62,8 @@ final readonly class UploadedImportStore
     private function sweep(): void
     {
         foreach (glob($this->directory.'/*.csv') ?: [] as $file) {
+            // The system clock on purpose: a file's modification time is the disk's, which a frozen test clock does
+            // not move.
             if (1 === preg_match(self::NAME, basename($file)) && (int) @filemtime($file) < time() - self::ABANDONED_AFTER) {
                 @unlink($file);
             }
