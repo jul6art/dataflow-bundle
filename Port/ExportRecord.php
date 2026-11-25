@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace Jul6Art\DataflowBundle\Port;
 
-use Symfony\Component\Clock\Clock;
+use Jul6Art\CoreBundle\Util\Clock;
+
 
 /**
  * What was exported, by whom, and how much of it.
@@ -36,6 +37,6 @@ final readonly class ExportRecord
         public string|int|null $tenantId = null,
         ?\DateTimeImmutable $at = null,
     ) {
-        $this->at = $at ?? \DateTimeImmutable::createFromInterface(Clock::get()->now());
+        $this->at = $at ?? Clock::now();
     }
 }

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Jul6Art\DataflowBundle\Io\Http;
 
+use Jul6Art\CoreBundle\Util\Clock;
 use Jul6Art\DataflowBundle\Io\TabularWriterInterface;
-use Symfony\Component\Clock\Clock;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -74,7 +74,7 @@ final readonly class TabularResponseFactory
      */
     public static function basename(array $parts, ?\DateTimeImmutable $on = null): string
     {
-        $parts[] = ($on ?? Clock::get()->now())->format('Y-m-d');
+        $parts[] = ($on ?? Clock::now())->format('Y-m-d');
 
         $clean = [];
 

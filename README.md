@@ -7,7 +7,7 @@ Tabular import, export and report engine for Symfony
 
 <p align="left">
     <a href="https://opensource.org/licenses/MIT" target="_blank"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License"></a>
-    <img src="https://img.shields.io/static/v1?label=stable&message=v1.18.0&color=0ea5e9" alt="Version">
+    <img src="https://img.shields.io/static/v1?label=stable&message=v1.19.0&color=0ea5e9" alt="Version">
 </p>
 
 Everything a management application needs to move tabular data across its own boundary: writing a
@@ -27,6 +27,7 @@ Requirements
 
 - PHP ^8.6
 - Symfony ^7.4 || ^8.0
+- jul6art/core-bundle ^3.14, whose `Util\Clock` dates the exports
 
 Installation
 ------------
@@ -348,9 +349,8 @@ services:
 ```
 
 `NumberFormatterInterface` mirrors `jul6art/core-bundle`'s `NumberFormatter` on purpose — same three
-method names, same signatures — but this bundle does not require `core-bundle` (it sits in
-`require-dev` here, used by this bundle's own tests only), the same reasoning that keeps it free of
-`api-platform`. A consumer with `core-bundle` writes the few lines that bridge the two:
+method names, same signatures. The bundle requires `core-bundle` for its clock, but leaves the formatter
+to the application, which writes the few lines that bridge the two:
 
 ```php
 final readonly class NumberFormatterAdapter implements NumberFormatterInterface
