@@ -464,7 +464,7 @@ export default class extends Controller {
             const row = document.createElement('label');
             row.className = 'dataflow-field-row';
             row.innerHTML = `
-                <input type="checkbox" ${selected.has(field.path) ? 'checked' : ''} class="rounded">
+                <input type="checkbox" ${selected.has(field.path) ? 'checked' : ''} class="dataflow-checkbox rounded">
                 <span class="dataflow-field-name" title="${this._esc(field.path)}">${this._esc(this._labelTail(field))}</span>
                 ${'id' === field.path ? `<span class="dataflow-field-badge">${this._esc(t('dataflow.builder.columns.default'))}</span>` : ''}
             `;

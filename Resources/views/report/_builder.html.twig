@@ -183,7 +183,7 @@
                    control the server will downgrade is its own defect. #}
                 {% if can_share %}
                     <label class="flex items-center gap-2 mt-3 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
-                        <input type="checkbox" class="rounded"
+                        <input type="checkbox" class="dataflow-checkbox rounded"
                                data-{{ stimulus }}-target="shareToggle"
                                data-action="change->{{ stimulus }}#toggleShare">
                         <span>{{ 'dataflow.builder.export.share_scope_organization'|trans({}, 'dataflow') }}</span>

@@ -11,7 +11,7 @@
  * it was extracted from and NOWHERE else. Tailwind does not warn: it fails the build with "The
  * `bg-sky-50` class does not exist", in the consumer's project, on a file the consumer did not
  * write. `sky` is the accent here; an application with its own brand colour re-declares the four
- * rules marked ACCENT below, after the import. That is four lines, and it is the only thing a
+ * rules marked ACCENT below, after the import. That is five rules, and it is the only thing a
  * consumer should ever need to override.
  *
  * ⚠️ The state of a step lives in `.is-current` / `.is-done`, not in eleven utilities toggled from
@@ -125,6 +125,12 @@
 
 .dataflow-modal-panel {
     @apply relative bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full max-w-md p-6 border border-slate-200 dark:border-slate-700;
+}
+
+/* ACCENT */
+.dataflow-checkbox {
+    /* The builder's boxes in the accent (1.20), not the browser's own blue square beside a chosen palette. */
+    @apply accent-sky-600 cursor-pointer;
 }
 
 /* ACCENT */
