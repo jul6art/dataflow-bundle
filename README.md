@@ -456,6 +456,20 @@ had decided not to expose, exposed again, in silence.
 ⚠️ **The catalogue lists selectable SCALARS.** `customer` alone is not a path; a null check on a
 relation goes through its identifier (`customer.id IS NULL`).
 
+### The words of the builder (1.20)
+
+The catalogue only knows property names, so the builder offered `acquiredAt` or `fieldSchema` on a
+screen in the user's language. Bind a `FieldLabelResolverInterface` and each segment of a path is
+named by the application — the relations included: `category › code` becomes `Catégorie › Code`, in
+the column picker, the filters, the default column titles and the export headers. A segment it
+returns `null` for keeps its property name.
+
+```yaml
+Jul6Art\DataflowBundle\Report\Catalog\FieldLabelResolverInterface: '@App\Report\TranslatedFieldLabels'
+```
+
+It only names: what a report may select is still decided by the catalogue and the policies above.
+
 Importing
 ---------
 

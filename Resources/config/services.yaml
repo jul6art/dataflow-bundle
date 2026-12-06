@@ -140,6 +140,7 @@ services:
             $entities: '@Jul6Art\DataflowBundle\Report\Catalog\EntityCatalog'
             $policy: '@?Jul6Art\DataflowBundle\Report\Catalog\FieldPolicyInterface'
             $relations: '@?Jul6Art\DataflowBundle\Report\Catalog\RelationPolicyInterface'
+            $labels: '@?Jul6Art\DataflowBundle\Report\Catalog\FieldLabelResolverInterface'
 
     Jul6Art\DataflowBundle\Report\ReportRunner:
         arguments:

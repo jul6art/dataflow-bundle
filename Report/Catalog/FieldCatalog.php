@@ -34,6 +34,9 @@ use Jul6Art\AclBundle\Contract\AclUserInterface;
  * distinguish a name that is sensitive on one entity and innocuous on another, and that bluntness
  * is what kept an entire HR module out of reporting in one application.
  *
+ * A {@see FieldLabelResolverInterface}, when the application has one, NAMES each segment of a path (1.20); without it a
+ * field is offered under its property name.
+ *
  * ⚠️ **A {@see RelationPolicyInterface} may refuse a TRAVERSAL.** Refusing every field of the
  * target is not the same thing: the walk continues, so `organization.owner.email` survives a policy
  * that denies every field of `Organization`. The first consumer had removed `organization` from its
@@ -80,6 +83,7 @@ final class FieldCatalog
         private readonly EntityCatalog $entities,
         private readonly ?FieldPolicyInterface $policy = null,
         private readonly ?RelationPolicyInterface $relations = null,
+        private readonly ?FieldLabelResolverInterface $labels = null,
     ) {
     }
 
@@ -191,9 +195,10 @@ final class FieldCatalog
 
             $path = '' === $pathPrefix ? $field : $pathPrefix.'.'.$field;
 
+            $label = $this->labels?->labelFor($classString, $field) ?? $field;
             $fields[] = new ReportField(
                 $path,
-                '' === $labelPrefix ? $field : $labelPrefix.' › '.$field,
+                '' === $labelPrefix ? $label : $labelPrefix.' › '.$label,
                 (string) ($meta->getTypeOfField($field) ?? 'string'),
                 '' !== $pathPrefix,
             );
@@ -213,7 +218,7 @@ final class FieldCatalog
             $this->collect(
                 $target,
                 '' === $pathPrefix ? $name : $pathPrefix.'.'.$name,
-                '' === $labelPrefix ? $name : $labelPrefix.' › '.$name,
+                ('' === $labelPrefix ? '' : $labelPrefix.' › ').($this->labels?->labelFor($classString, $name) ?? $name),
                 $actor,
                 $maxDepth,
                 $depth + 1,

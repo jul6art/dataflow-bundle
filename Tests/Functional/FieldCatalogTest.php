@@ -9,6 +9,7 @@ use Jul6Art\AclBundle\Contract\AclUserInterface;
 use Jul6Art\AclBundle\Security\PermissionDecisionService;
 use Jul6Art\DataflowBundle\Report\Catalog\EntityCatalog;
 use Jul6Art\DataflowBundle\Report\Catalog\FieldCatalog;
+use Jul6Art\DataflowBundle\Report\Catalog\FieldLabelResolverInterface;
 use Jul6Art\DataflowBundle\Report\Catalog\FieldPolicyInterface;
 use Jul6Art\DataflowBundle\Report\Catalog\RelationPolicyInterface;
 use Jul6Art\DataflowBundle\Report\Catalog\ReportableEntity;
@@ -235,6 +236,46 @@ final class FieldCatalogTest extends AbstractFunctionalTestCase
     }
 
     /**
+     * ⚠️ **A field is offered under the application's words** (1.20): the builder listed `acquiredAt`,
+     * `announcedRewardCents`, `fieldSchema` — property names, in English, on a French screen. A label resolver names
+     * each segment, the relation's included; a segment it does not know keeps its property name.
+     */
+    public function testALabelResolverNamesEverySegmentOfAPath(): void
+    {
+        $labels = new class implements FieldLabelResolverInterface {
+            public function labelFor(string $entity, string $property): ?string
+            {
+                return match ([$entity, $property]) {
+                    [Invoice::class, 'number'] => 'Numéro',
+                    [Invoice::class, 'customer'] => 'Client',
+                    [Customer::class, 'name'] => 'Nom',
+                    default => null,
+                };
+            }
+        };
+
+        $byPath = [];
+        foreach ($this->catalog(labels: $labels)->listFor(Invoice::class, $this->actor()) as $field) {
+            $byPath[$field->path] = $field->label;
+        }
+
+        self::assertSame('Numéro', $byPath['number']);
+        self::assertSame('Client › Nom', $byPath['customer.name']);
+        self::assertSame('Client › account › label', $byPath['customer.account.label'], 'An unknown segment keeps its property name.');
+    }
+
+    /** Without a resolver, nothing changes: the property names. */
+    public function testWithoutAResolverTheLabelsAreThePropertyNames(): void
+    {
+        $byPath = [];
+        foreach ($this->catalog()->listFor(Invoice::class, $this->actor()) as $field) {
+            $byPath[$field->path] = $field->label;
+        }
+
+        self::assertSame('customer › name', $byPath['customer.name']);
+    }
+
+    /**
      * ⚠️ The runtime guard: the screen is not the only way in.
      */
     public function testACraftedPathIsRefusedAtRuntime(): void
@@ -278,6 +319,7 @@ final class FieldCatalogTest extends AbstractFunctionalTestCase
         array $granted = ['invoice:read', 'customer:read'],
         ?FieldPolicyInterface $policy = null,
         ?RelationPolicyInterface $relations = null,
+        ?FieldLabelResolverInterface $labels = null,
     ): FieldCatalog {
         $container = $this->boot(withOrm: true);
         $entityManager = $container->get('doctrine.orm.default_entity_manager');
@@ -301,7 +343,7 @@ final class FieldCatalogTest extends AbstractFunctionalTestCase
             },
         ]);
 
-        return new FieldCatalog($entityManager, $entities, $policy, $relations);
+        return new FieldCatalog($entityManager, $entities, $policy, $relations, $labels);
     }
 
     /**

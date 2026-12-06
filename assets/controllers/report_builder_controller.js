@@ -402,11 +402,12 @@ export default class extends Controller {
         const selected = new Set(this._columns.map((column) => column.path));
         this.columnsListTarget.innerHTML = '';
 
-        const { direct, byRelation } = this._groupByRelation(this._availableFields);
+        const { direct, byRelation, titles } = this._groupByRelation(this._availableFields);
 
         this._renderColumnGroup(t('dataflow.builder.columns.group.direct'), direct, selected);
+        // A group is titled by its relation's LABEL (1.20) — `Catégorie`, not the path `category`.
         [...byRelation.keys()].sort().forEach((relation) => {
-            this._renderColumnGroup(relation, byRelation.get(relation), selected);
+            this._renderColumnGroup(titles.get(relation) ?? relation, byRelation.get(relation), selected);
         });
     }
 
@@ -418,6 +419,7 @@ export default class extends Controller {
     _groupByRelation(fields) {
         const direct = [];
         const byRelation = new Map();
+        const titles = new Map();
 
         fields.forEach((field) => {
             const lastDot = field.path.lastIndexOf('.');
@@ -432,12 +434,16 @@ export default class extends Controller {
 
             if (!byRelation.has(relation)) {
                 byRelation.set(relation, []);
+                const segments = String(field.label ?? '').split(' › ');
+                if (segments.length > 1) {
+                    titles.set(relation, segments.slice(0, -1).join(' › '));
+                }
             }
 
             byRelation.get(relation).push(field);
         });
 
-        return { direct, byRelation };
+        return { direct, byRelation, titles };
     }
 
     _renderColumnGroup(title, items, selected) {
@@ -459,7 +465,7 @@ export default class extends Controller {
             row.className = 'dataflow-field-row';
             row.innerHTML = `
                 <input type="checkbox" ${selected.has(field.path) ? 'checked' : ''} class="rounded">
-                <span class="dataflow-field-name" title="${this._esc(field.path)}">${this._esc(this._tail(field.path))}</span>
+                <span class="dataflow-field-name" title="${this._esc(field.path)}">${this._esc(this._labelTail(field))}</span>
                 ${'id' === field.path ? `<span class="dataflow-field-badge">${this._esc(t('dataflow.builder.columns.default'))}</span>` : ''}
             `;
             row.querySelector('input').addEventListener('change', (event) => {
@@ -678,7 +684,7 @@ export default class extends Controller {
 
     _pathOptions(selectedPath) {
         const { direct, byRelation } = this._groupByRelation(this._availableFields);
-        const option = (field) => `<option value="${this._esc(field.path)}" ${field.path === selectedPath ? 'selected' : ''}>${this._esc(this._tail(field.path))}</option>`;
+        const option = (field) => `<option value="${this._esc(field.path)}" ${field.path === selectedPath ? 'selected' : ''}>${this._esc(this._labelTail(field))}</option>`;
 
         let html = `<option value="">${this._esc(t('dataflow.builder.filters.placeholder.field'))}</option>`;
 
@@ -1053,6 +1059,16 @@ export default class extends Controller {
     /** `customer.account.label` → `label`. The prefix is shown separately. */
     _tail(path) {
         return path.includes('.') ? path.substring(path.lastIndexOf('.') + 1) : path;
+    }
+
+    /**
+     * The last segment of a field's LABEL (1.20) — what the catalogue named it, in the user's words — and its path's
+     * tail when the field carries no label.
+     */
+    _labelTail(field) {
+        const label = String(field.label ?? '');
+
+        return '' === label ? this._tail(field.path) : label.split(' › ').pop();
     }
 
     _format(value) {
