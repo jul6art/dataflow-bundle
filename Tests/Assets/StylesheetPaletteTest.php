@@ -47,7 +47,8 @@ final class StylesheetPaletteTest extends TestCase
 
         foreach ($blocks[1] as $block) {
             foreach (preg_split('/\s+/', trim($block)) ?: [] as $utility) {
-                $matched = preg_match('/(?:^|:)(?:bg|text|border|ring|divide|from|to|via|outline|decoration|accent|caret|shadow|fill|stroke)-([a-z]+)-\d/', $utility, $parts);
+                // `ring-offset-1` is a WIDTH, not a palette called « offset » (1.21); `ring-offset-sky-500` is still read.
+                $matched = preg_match('/(?:^|:)(?:bg|text|border|ring(?:-offset)?|divide|from|to|via|outline|decoration|accent|caret|shadow|fill|stroke)-(?!offset-)([a-z]+)-\d/', $utility, $parts);
 
                 if (1 === $matched && !\in_array($parts[1], self::TAILWIND_PALETTES, true)) {
                     $foreign[] = $utility;
