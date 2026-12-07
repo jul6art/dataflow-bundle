@@ -10,9 +10,9 @@
  * `text-sky-600` and eight siblings — palette names that exist in the theme of the application
  * it was extracted from and NOWHERE else. Tailwind does not warn: it fails the build with "The
  * `bg-sky-50` class does not exist", in the consumer's project, on a file the consumer did not
- * write. `sky` is the accent here; an application with its own brand colour re-declares the four
- * rules marked ACCENT below, after the import. That is five rules, and it is the only thing a
- * consumer should ever need to override.
+ * write. `sky` is the accent here; an application with its own brand colour re-declares the six
+ * rules marked ACCENT below, after the import (two more since 1.21: the chosen entity card and its
+ * keyboard focus), and that is the only thing a consumer should ever need to override.
  *
  * ⚠️ The state of a step lives in `.is-current` / `.is-done`, not in eleven utilities toggled from
  * JavaScript. The implementation this replaces added and removed
@@ -37,6 +37,31 @@
 .step-tab.is-current .step-tab-bullet,
 .step-tab.is-done .step-tab-bullet {
     @apply bg-sky-500 text-white;
+}
+
+/* ── The entity cards (1.21) ───────────────────────────────────────────────────────────────── */
+
+/* A card chosen as a whole. The radio is hidden from the eye only (`sr-only`): still focusable, still read. */
+.dataflow-choice {
+    @apply flex items-center gap-3 p-3 rounded-lg border border-slate-200 dark:border-slate-700 cursor-pointer transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50;
+}
+
+.dataflow-choice-input {
+    @apply sr-only;
+}
+
+.dataflow-choice-label {
+    @apply text-sm font-medium;
+}
+
+/* ACCENT */
+.dataflow-choice:has(.dataflow-choice-input:checked) {
+    @apply border-sky-300 dark:border-sky-600 bg-sky-50 dark:bg-sky-900/30 text-sky-700 dark:text-sky-300;
+}
+
+/* ACCENT */
+.dataflow-choice:has(.dataflow-choice-input:focus-visible) {
+    @apply ring-2 ring-sky-500 ring-offset-1;
 }
 
 /* ── The column picker ─────────────────────────────────────────────────────────────────────── */

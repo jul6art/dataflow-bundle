@@ -88,11 +88,13 @@
         <p class="text-xs text-slate-500 mb-3">{{ 'dataflow.builder.entity.help'|trans({}, 'dataflow') }}</p>
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
             {% for fqcn, meta in entities %}
-                <label class="flex items-center gap-3 p-3 rounded-lg border border-slate-200 dark:border-slate-700 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                    <input type="radio" name="entity" value="{{ fqcn }}"
+                {# A card chosen as a whole (1.21): the radio stays in the page, focusable and read by a screen reader,
+                   and the card says it is chosen — the browser's own round button sat inside each card. #}
+                <label class="dataflow-choice">
+                    <input type="radio" name="entity" value="{{ fqcn }}" class="dataflow-choice-input"
                            data-action="change->{{ stimulus }}#entityChanged"
                            data-{{ stimulus }}-target="entityRadio">
-                    <span class="text-sm font-medium">{{ meta.label|default(fqcn) }}</span>
+                    <span class="dataflow-choice-label">{{ meta.label|default(fqcn) }}</span>
                 </label>
             {% else %}
                 {# ⚠️ Not an error state. An empty catalogue is what an application that has

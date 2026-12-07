@@ -7,7 +7,7 @@ Tabular import, export and report engine for Symfony
 
 <p align="left">
     <a href="https://opensource.org/licenses/MIT" target="_blank"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License"></a>
-    <img src="https://img.shields.io/static/v1?label=stable&message=v1.20.0&color=0ea5e9" alt="Version">
+    <img src="https://img.shields.io/static/v1?label=stable&message=v1.21.0&color=0ea5e9" alt="Version">
 </p>
 
 Everything a management application needs to move tabular data across its own boundary: writing a
@@ -897,7 +897,7 @@ of that name exists.
 apply `bg-primary-50`: that name exists in one application's theme and nowhere else, and Tailwind
 does not warn — it fails **your** build with *"The `bg-primary-50` class does not exist"*, pointing
 at a file in `vendor/` you did not write. (v1.1.0 shipped exactly that.) If you have a brand colour,
-re-declare the three rules marked `ACCENT` after the import:
+re-declare the six rules marked `ACCENT` after the import:
 
 ```css
 @import '@jul6art/dataflow-bundle/styles/dataflow.css';
@@ -905,8 +905,14 @@ re-declare the three rules marked `ACCENT` after the import:
 .step-tab.is-current { @apply bg-primary-50 dark:bg-primary-900/20 border-primary-300 dark:border-primary-700 text-primary-700 dark:text-primary-300; }
 .step-tab.is-current .step-tab-bullet,
 .step-tab.is-done .step-tab-bullet { @apply bg-primary-500 text-white; }
-.dataflow-modal-icon { @apply bg-accent-100 dark:bg-accent-900/40 rounded-full p-2.5 flex-shrink-0 text-xl text-accent-600; }
+.dataflow-modal-icon { @apply bg-primary-100 dark:bg-primary-900/40 rounded-full p-2.5 flex-shrink-0 text-xl text-primary-600; }
+.dataflow-checkbox { @apply accent-primary-600 cursor-pointer; }
+.dataflow-choice:has(.dataflow-choice-input:checked) { @apply border-primary-300 dark:border-primary-600 bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300; }
+.dataflow-choice:has(.dataflow-choice-input:focus-visible) { @apply ring-2 ring-primary-500 ring-offset-1; }
 ```
+
+The last two (1.21) draw the entity cards of the builder: the chosen one, and the one the keyboard reached — the
+radio inside each card is hidden from the eye only.
 
 The markup also uses `jul6art/ui-bundle`'s utility classes: `form-panel`, `form-section-title`,
 `form-fieldset`, `form-control`, `btn-primary`, `btn-secondary`, `panel`.
