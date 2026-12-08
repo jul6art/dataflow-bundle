@@ -150,6 +150,9 @@ services:
             $fields: '@Jul6Art\DataflowBundle\Report\Catalog\FieldCatalog'
             $transformers: '@Jul6Art\DataflowBundle\Report\Transformer\ValueTransformerChain'
             $columnFormatter: '@Jul6Art\DataflowBundle\Report\Format\ColumnFormatter'
+            # The application's say on how a field reads when the builder sent no format (1.22) — optional, like the
+            # label resolver of the catalogue.
+            $formats: '@?Jul6Art\DataflowBundle\Report\Catalog\FieldFormatResolverInterface'
 
     Jul6Art\DataflowBundle\Import\ImportRunner:
         arguments:

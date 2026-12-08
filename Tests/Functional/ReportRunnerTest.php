@@ -11,8 +11,10 @@ use Jul6Art\AclBundle\Contract\AclUserInterface;
 use Jul6Art\AclBundle\Security\PermissionDecisionService;
 use Jul6Art\DataflowBundle\Report\Catalog\EntityCatalog;
 use Jul6Art\DataflowBundle\Report\Catalog\FieldCatalog;
+use Jul6Art\DataflowBundle\Report\Catalog\FieldFormatResolverInterface;
 use Jul6Art\DataflowBundle\Report\Catalog\ReportableEntity;
 use Jul6Art\DataflowBundle\Report\Catalog\ReportableEntityProviderInterface;
+use Jul6Art\DataflowBundle\Report\Catalog\ReportField;
 use Jul6Art\DataflowBundle\Report\Format\ColumnFormat;
 use Jul6Art\DataflowBundle\Report\Format\ColumnFormatter;
 use Jul6Art\DataflowBundle\Report\Format\NumberFormatterInterface;
@@ -329,6 +331,45 @@ final class ReportRunnerTest extends AbstractFunctionalTestCase
     }
 
     /**
+     * ⚠️ **A column the builder sent without a format takes the application's** (1.22): the builder never sends one,
+     * so a date came out ISO and an amount in cents unless the application could say, once, how its `date` and its
+     * `*Cents` fields read. The resolver receives the catalogue's field — path and Doctrine type.
+     */
+    public function testAColumnWithoutAFormatTakesTheOneTheResolverGivesItsField(): void
+    {
+        $this->seed(1);
+
+        $spec = new ReportSpec(Invoice::class, [new ReportColumn('issuedAt', 'Issued')]);
+
+        $rows = iterator_to_array($this->runner(formats: $this->datesAsDates())->run($spec, $this->actor())->rows());
+
+        self::assertMatchesRegularExpression('#^\d{2}/\d{2}/\d{4}$#', (string) $rows[0]['issuedAt']);
+    }
+
+    /** The spec's own format wins: the resolver only fills a gap. */
+    public function testAColumnWithItsOwnFormatKeepsIt(): void
+    {
+        $this->seed(1);
+
+        $spec = new ReportSpec(Invoice::class, [new ReportColumn('issuedAt', 'Issued', format: ColumnFormat::dateTime())]);
+
+        $rows = iterator_to_array($this->runner(formats: $this->datesAsDates())->run($spec, $this->actor())->rows());
+
+        self::assertMatchesRegularExpression('#^\d{2}/\d{2}/\d{4} \d{2}:\d{2}$#', (string) $rows[0]['issuedAt']);
+    }
+
+    private function datesAsDates(): FieldFormatResolverInterface
+    {
+        return new class implements FieldFormatResolverInterface {
+            #[\Override]
+            public function formatFor(ReportField $field): ?ColumnFormat
+            {
+                return 'date_immutable' === $field->type ? ColumnFormat::date() : null;
+            }
+        };
+    }
+
+    /**
      * ⚠️ The gate is re-checked HERE. A crafted payload reaches this method without passing any
      * dropdown.
      */
@@ -526,7 +567,7 @@ final class ReportRunnerTest extends AbstractFunctionalTestCase
     /**
      * @param list<string> $granted
      */
-    private function runner(array $granted = ['invoice:read', 'customer:read'], ?ColumnFormatter $columnFormatter = null): ReportRunner
+    private function runner(array $granted = ['invoice:read', 'customer:read'], ?ColumnFormatter $columnFormatter = null, ?FieldFormatResolverInterface $formats = null): ReportRunner
     {
         $entityManager = $this->entityManager();
 
@@ -550,6 +591,7 @@ final class ReportRunnerTest extends AbstractFunctionalTestCase
             new FieldCatalog($entityManager, $entities),
             new ValueTransformerChain([new DateTimeValueTransformer(), new EnumValueTransformer()]),
             $columnFormatter ?? new ColumnFormatter(),
+            $formats,
         );
     }
 

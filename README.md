@@ -352,6 +352,28 @@ dataflow:
 
 A date-time formatted as a date takes its date in that zone; a date with no time of day never moves.
 
+### A format for every field, once (1.22)
+
+The report builder sends its columns without a format, so they stayed raw: ISO dates, amounts in
+cents. Bind a `FieldFormatResolverInterface` and every column that arrives without a format takes the
+one the application gives its field — it receives the catalogue's `ReportField`, path and Doctrine
+type. A column whose spec carries its own format keeps it.
+
+```php
+final readonly class FieldFormats implements FieldFormatResolverInterface
+{
+    public function formatFor(ReportField $field): ?ColumnFormat
+    {
+        return match (true) {
+            str_starts_with($field->type, 'datetime') => ColumnFormat::dateTime(),
+            str_starts_with($field->type, 'date') => ColumnFormat::date(),
+            str_ends_with($field->path, 'Cents') => ColumnFormat::number(2, divisor: 100),
+            default => null,
+        };
+    }
+}
+```
+
 ### Rendering numbers in your own convention
 
 ```yaml

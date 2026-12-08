@@ -10,6 +10,7 @@ use Doctrine\ORM\QueryBuilder;
 use Jul6Art\AclBundle\Contract\AclUserInterface;
 use Jul6Art\DataflowBundle\Report\Catalog\EntityCatalog;
 use Jul6Art\DataflowBundle\Report\Catalog\FieldCatalog;
+use Jul6Art\DataflowBundle\Report\Catalog\FieldFormatResolverInterface;
 use Jul6Art\DataflowBundle\Report\Format\ColumnFormat;
 use Jul6Art\DataflowBundle\Report\Format\ColumnFormatter;
 use Jul6Art\DataflowBundle\Report\Spec\FilterOperator;
@@ -64,6 +65,7 @@ final readonly class ReportRunner
         private FieldCatalog $fields,
         private ValueTransformerChain $transformers = new ValueTransformerChain(),
         private ColumnFormatter $columnFormatter = new ColumnFormatter(),
+        private ?FieldFormatResolverInterface $formats = null,
     ) {
     }
 
@@ -94,7 +96,7 @@ final readonly class ReportRunner
         $query = $this->build($spec, $actor, $limit, $offset, $scope);
 
         $paths = \array_map(static fn (ReportColumn $c): string => $c->path, $spec->columns);
-        $formats = \array_map(static fn (ReportColumn $c): ?ColumnFormat => $c->format, $spec->columns);
+        $formats = $this->formatsOf($spec, $actor);
         $transformers = $this->transformers;
         $columnFormatter = $this->columnFormatter;
 
@@ -135,6 +137,35 @@ final readonly class ReportRunner
      *
      * @return \Doctrine\ORM\Query<null, mixed>
      */
+    /**
+     * Each column's format: its own, or — when it has none and the application bound a
+     * {@see FieldFormatResolverInterface} — the one the application gives its field (1.22). One walk of the catalogue
+     * for the whole report, and none at all when every column already says how it reads.
+     *
+     * @return list<ColumnFormat|null>
+     */
+    private function formatsOf(ReportSpec $spec, AclUserInterface $actor): array
+    {
+        $own = \array_map(static fn (ReportColumn $c): ?ColumnFormat => $c->format, $spec->columns);
+
+        if (!$this->formats instanceof FieldFormatResolverInterface || !\in_array(null, $own, true)) {
+            return $own;
+        }
+
+        $fields = [];
+
+        foreach ($this->fields->listFor($spec->rootEntity, $actor) as $field) {
+            $fields[$field->path] = $field;
+        }
+
+        $resolver = $this->formats;
+
+        return \array_map(
+            static fn (ReportColumn $c): ?ColumnFormat => $c->format ?? (isset($fields[$c->path]) ? $resolver->formatFor($fields[$c->path]) : null),
+            $spec->columns,
+        );
+    }
+
     private function build(ReportSpec $spec, AclUserInterface $actor, int $limit, int $offset, ?\Closure $scope): \Doctrine\ORM\Query
     {
         $qb = $this->entityManager->createQueryBuilder()->from($spec->rootEntity, 'root');
