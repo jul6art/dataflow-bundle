@@ -116,6 +116,7 @@ services:
     Jul6Art\DataflowBundle\Report\Format\ColumnFormatter:
         arguments:
             $numbers: '@Jul6Art\DataflowBundle\Report\Format\NumberFormatterInterface'
+            $displayTimezone: '%dataflow.display_timezone%'
 
     Jul6Art\DataflowBundle\Report\Catalog\EntityCatalog:
         arguments:

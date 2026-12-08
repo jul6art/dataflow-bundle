@@ -35,6 +35,8 @@ final class ConfigurationTest extends TestCase
         'stimulus_identifier' => 'dataflow--report-builder',
         'select2_identifier' => 'ui--select2',
         'csrf_token_id' => 'dataflow_report_builder',
+        // Unset: a date-time is shown in the zone it was stored in, as before 1.22.
+        'display_timezone' => null,
         // Off: an application keeps its own import controllers until it turns the screens on (ADR-0001).
         'import' => [
             'enabled' => false,
@@ -61,6 +63,15 @@ final class ConfigurationTest extends TestCase
     public function testItAppliesItsDefaults(): void
     {
         self::assertSame(self::DEFAULTS, $this->process([]));
+    }
+
+    /** ⚠️ A zone PHP does not know would only fail at the first report run (1.22): refused when the container compiles. */
+    public function testAnUnknownDisplayTimezoneIsRefused(): void
+    {
+        self::assertSame('Europe/Luxembourg', $this->process([['display_timezone' => 'Europe/Luxembourg']])['display_timezone'] ?? null);
+
+        $this->expectException(InvalidConfigurationException::class);
+        $this->process([['display_timezone' => 'Europe/Atlantis']]);
     }
 
     public function testLaterConfigsOverrideEarlierOnes(): void

@@ -84,6 +84,52 @@ final class ColumnFormatterTest extends TestCase
         self::assertSame('not-a-date', new ColumnFormatter()->format('not-a-date', ColumnFormat::date()));
     }
 
+    /**
+     * ⚠️ **A stored date-time is shown in the application's time zone** (1.22): Doctrine writes in the process's zone
+     * (UTC in a container), and a report showed 19:52 for an item a user in Luxembourg created at 20:52 — while every
+     * other screen of the application said 20:52.
+     */
+    public function testADateTimeIsShownInTheDisplayTimezone(): void
+    {
+        $formatter = new ColumnFormatter(displayTimezone: 'Europe/Luxembourg', storageTimezone: 'UTC');
+
+        self::assertSame('05/12/2026 20:52', $formatter->format('2026-12-05 19:52:53', ColumnFormat::dateTime()));
+        self::assertSame('05/12/2026 20:52', $formatter->format(new \DateTimeImmutable('2026-12-05 19:52:53', new \DateTimeZone('UTC')), ColumnFormat::dateTime()));
+    }
+
+    /** A date-time shown as a date takes its date in the display zone: 23:30 UTC is already tomorrow in Luxembourg. */
+    public function testADateTimeShownAsADateTakesTheDateOfTheDisplayTimezone(): void
+    {
+        $formatter = new ColumnFormatter(displayTimezone: 'Europe/Luxembourg', storageTimezone: 'UTC');
+
+        self::assertSame('06/12/2026', $formatter->format('2026-12-05 23:30:00', ColumnFormat::date()));
+    }
+
+    /** ⚠️ A `date` column has no time of day: it is the same day everywhere, and never moves — even far west of UTC. */
+    public function testADateWithoutATimeOfDayNeverShifts(): void
+    {
+        $formatter = new ColumnFormatter(displayTimezone: 'Pacific/Honolulu', storageTimezone: 'UTC');
+
+        self::assertSame('05/12/2026', $formatter->format('2026-12-05', ColumnFormat::date()));
+        self::assertSame('05/12/2026', $formatter->format(new \DateTimeImmutable('2026-12-05', new \DateTimeZone('UTC')), ColumnFormat::date()), 'Nor as an object at midnight.');
+    }
+
+    /** Without a display zone, nothing changes: what a report produced before 1.22, it still produces. */
+    public function testWithoutADisplayTimezoneNothingShifts(): void
+    {
+        self::assertSame('05/12/2026 19:52', new ColumnFormatter(storageTimezone: 'UTC')->format('2026-12-05 19:52:53', ColumnFormat::dateTime()));
+    }
+
+    /** ⚠️ An amount stored in minor units (cents) is divided before it is formatted: 1234500 cents are 12345.00. */
+    public function testADivisorTurnsMinorUnitsIntoTheAmount(): void
+    {
+        $formatter = new ColumnFormatter($this->numbers());
+
+        self::assertSame('12345.00', $formatter->format(1234500, ColumnFormat::number(2, divisor: 100)));
+        self::assertSame('12345.00 EUR', $formatter->format('1234500', ColumnFormat::money('EUR', 2, divisor: 100)));
+        self::assertSame('1234500.00', $formatter->format(1234500, ColumnFormat::number(2)), 'No divisor, no division.');
+    }
+
     private function numbers(): NumberFormatterInterface
     {
         return new class implements NumberFormatterInterface {

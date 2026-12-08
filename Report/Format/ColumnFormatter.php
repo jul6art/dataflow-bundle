@@ -32,10 +32,18 @@ namespace Jul6Art\DataflowBundle\Report\Format;
  */
 final readonly class ColumnFormatter
 {
+    /**
+     * @param string|null $displayTimezone the zone a person reads a date-time in (1.22, `dataflow.display_timezone`);
+     *                                     null shows it in the zone it was stored in, as before
+     * @param string|null $storageTimezone the zone Doctrine wrote it in — the process's own (`date_default_timezone_get()`)
+     *                                     unless said otherwise; a test names it rather than leaning on the global
+     */
     public function __construct(
         private NumberFormatterInterface $numbers = new PassthroughNumberFormatter(),
         private string $dateFormat = 'd/m/Y',
         private string $dateTimeFormat = 'd/m/Y H:i',
+        private ?string $displayTimezone = null,
+        private ?string $storageTimezone = null,
     ) {
     }
 
@@ -43,6 +51,11 @@ final readonly class ColumnFormatter
     {
         if (null === $format || null === $value) {
             return $value;
+        }
+
+        // ⚠️ Minor units first (1.22): an amount kept in cents is divided before any formatter sees it.
+        if ($format->divisor > 1 && \is_numeric($value)) {
+            $value = (float) $value / $format->divisor;
         }
 
         return match ($format->kind) {
@@ -61,7 +74,10 @@ final readonly class ColumnFormatter
     private function formatDateLike(mixed $value, string $pattern): mixed
     {
         if ($value instanceof \DateTimeInterface) {
-            return $value->format($pattern);
+            // The object form of a `date` column is its midnight — the same rule as `DateTimeValueTransformer`.
+            $date = \DateTimeImmutable::createFromInterface($value);
+
+            return ('00:00:00' === $date->format('H:i:s') ? $date : $this->inDisplayZone($date))->format($pattern);
         }
 
         if (!\is_string($value)) {
@@ -69,11 +85,20 @@ final readonly class ColumnFormatter
         }
 
         try {
-            return new \DateTimeImmutable($value)->format($pattern);
+            $date = new \DateTimeImmutable($value, new \DateTimeZone($this->storageTimezone ?? \date_default_timezone_get()));
         } catch (\Exception) {
             // Not a date PHP can parse — a column formatted as a date by mistake, most likely.
             // Left alone rather than blanked: an unreadable value is more useful than a silent gap.
             return $value;
         }
+
+        // ⚠️ A `date` column (`2026-12-05`, no time of day) is the same day everywhere: moved into a zone west of
+        // UTC, its midnight would fall on the day before (1.22).
+        return (1 === \preg_match('/^\d{4}-\d{2}-\d{2}$/', \trim($value)) ? $date : $this->inDisplayZone($date))->format($pattern);
+    }
+
+    private function inDisplayZone(\DateTimeImmutable $date): \DateTimeImmutable
+    {
+        return null === $this->displayTimezone ? $date : $date->setTimezone(new \DateTimeZone($this->displayTimezone));
     }
 }

@@ -108,10 +108,12 @@ final readonly class ReportSpecInterpreter
         $kind = \is_string($raw['kind'] ?? null) ? $raw['kind'] : null;
         $decimals = \is_int($raw['decimals'] ?? null) ? $raw['decimals'] : null;
         $currency = \is_string($raw['currency'] ?? null) ? $raw['currency'] : '';
+        // A divisor below 1 means nothing — dropped like an unknown kind, never a division by zero (1.22).
+        $divisor = \is_int($raw['divisor'] ?? null) && $raw['divisor'] >= 1 ? $raw['divisor'] : 1;
 
         return match ($kind) {
-            'number' => ColumnFormat::number($decimals),
-            'money' => '' !== $currency ? ColumnFormat::money($currency, $decimals) : null,
+            'number' => ColumnFormat::number($decimals, $divisor),
+            'money' => '' !== $currency ? ColumnFormat::money($currency, $decimals, $divisor) : null,
             'percent' => ColumnFormat::percent($decimals ?? 0),
             'date' => ColumnFormat::date(),
             'datetime' => ColumnFormat::dateTime(),

@@ -173,6 +173,10 @@ class DataflowExtension extends Extension implements PrependExtensionInterface
         \assert(\is_string($tokenId) && '' !== $tokenId, 'Validated non-empty by the configuration tree.');
         $container->setParameter('dataflow.csrf_token_id', $tokenId);
 
+        $zone = $config['display_timezone'] ?? null;
+        \assert(null === $zone || \is_string($zone), 'Validated by the configuration tree.');
+        $container->setParameter('dataflow.display_timezone', $zone);
+
         $import = $config['import'] ?? [];
         \assert(\is_array($import));
 

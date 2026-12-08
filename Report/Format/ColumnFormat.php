@@ -26,21 +26,28 @@ namespace Jul6Art\DataflowBundle\Report\Format;
  */
 final readonly class ColumnFormat
 {
+    /**
+     * @param positive-int $divisor what the stored value is divided by before it is formatted (1.22) — `100` for an
+     *                              amount kept in cents, the convention of this ecosystem's money columns
+     */
     private function __construct(
         public Kind $kind,
         public ?string $currency = null,
         public ?int $decimals = null,
+        public int $divisor = 1,
     ) {
     }
 
-    public static function number(?int $decimals = null): self
+    /** @param positive-int $divisor */
+    public static function number(?int $decimals = null, int $divisor = 1): self
     {
-        return new self(Kind::Number, decimals: $decimals);
+        return new self(Kind::Number, decimals: $decimals, divisor: \max(1, $divisor));
     }
 
-    public static function money(string $currency, ?int $decimals = null): self
+    /** @param positive-int $divisor */
+    public static function money(string $currency, ?int $decimals = null, int $divisor = 1): self
     {
-        return new self(Kind::Money, currency: $currency, decimals: $decimals);
+        return new self(Kind::Money, currency: $currency, decimals: $decimals, divisor: \max(1, $divisor));
     }
 
     public static function percent(int $decimals = 0): self

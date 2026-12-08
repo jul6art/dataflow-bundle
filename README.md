@@ -341,6 +341,17 @@ its ISO text under scalar hydration, on SQLite as on PostgreSQL. Verified, not a
 `DateTimeValueTransformer`'s own `instanceof` check is inert on this exact pipeline. `ColumnFormat::date()`
 therefore accepts either shape, parsing the string case itself.
 
+An amount kept in minor units is divided first: `ColumnFormat::money('EUR', 2, divisor: 100)` renders
+1234500 cents as `12345.00 EUR` (1.22). Date-times are stored in the process's zone — UTC in a
+container —, so set the zone a person reads them in, once:
+
+```yaml
+dataflow:
+    display_timezone: 'Europe/Luxembourg'   # null (the default): shown in the zone they were stored in
+```
+
+A date-time formatted as a date takes its date in that zone; a date with no time of day never moves.
+
 ### Rendering numbers in your own convention
 
 ```yaml

@@ -245,6 +245,9 @@ final class ReportSpecInterpreterTest extends TestCase
         yield 'money' => [['kind' => 'money', 'currency' => 'EUR'], ColumnFormat::money('EUR')];
         yield 'money without a currency is dropped' => [['kind' => 'money'], null];
         yield 'percent' => [['kind' => 'percent', 'decimals' => 1], ColumnFormat::percent(1)];
+        yield 'number in minor units' => [['kind' => 'number', 'decimals' => 2, 'divisor' => 100], ColumnFormat::number(2, divisor: 100)];
+        yield 'money in minor units' => [['kind' => 'money', 'currency' => 'EUR', 'divisor' => 100], ColumnFormat::money('EUR', divisor: 100)];
+        yield 'a divisor below 1 is ignored' => [['kind' => 'number', 'divisor' => 0], ColumnFormat::number()];
         yield 'date' => [['kind' => 'date'], ColumnFormat::date()];
         yield 'datetime' => [['kind' => 'datetime'], ColumnFormat::dateTime()];
         yield 'an unknown kind is dropped, not fatal' => [['kind' => 'sounds-nice'], null];

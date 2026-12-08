@@ -25,6 +25,13 @@ final class ContainerTest extends AbstractFunctionalTestCase
         self::assertTrue($this->boot()->getParameter('dataflow.enabled'));
     }
 
+    /** The display zone (1.22) is a parameter the column formatter receives; unset, it is null — no conversion. */
+    public function testTheDisplayTimezoneBecomesAParameter(): void
+    {
+        self::assertNull($this->boot()->getParameter('dataflow.display_timezone'));
+        self::assertSame('Europe/Luxembourg', $this->boot('test', ['display_timezone' => 'Europe/Luxembourg'])->getParameter('dataflow.display_timezone'));
+    }
+
     /**
      * `enabled: false` must leave the bundle installed and inert — an application should be able
      * to switch it off without uninstalling it, and without its optional dependencies becoming
