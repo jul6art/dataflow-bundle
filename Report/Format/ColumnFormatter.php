@@ -45,6 +45,11 @@ final readonly class ColumnFormatter
         private ?string $displayTimezone = null,
         private ?string $storageTimezone = null,
     ) {
+        // ⚠️ Checked HERE, on the resolved value, and not by the configuration tree (1.22.1): the option may be a
+        // parameter, which the tree only ever sees as its placeholder.
+        if (null !== $displayTimezone && !\in_array($displayTimezone, \DateTimeZone::listIdentifiers(), true)) {
+            throw new \InvalidArgumentException(\sprintf('"%s" is not a time zone PHP knows (dataflow.display_timezone).', $displayTimezone));
+        }
     }
 
     public function format(mixed $value, ?ColumnFormat $format): mixed

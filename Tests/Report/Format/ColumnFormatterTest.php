@@ -114,6 +114,15 @@ final class ColumnFormatterTest extends TestCase
         self::assertSame('05/12/2026', $formatter->format(new \DateTimeImmutable('2026-12-05', new \DateTimeZone('UTC')), ColumnFormat::date()), 'Nor as an object at midnight.');
     }
 
+    /** A zone PHP does not know is refused where it is used — once the container resolved it (1.22.1). */
+    public function testAnUnknownDisplayTimezoneIsRefused(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('"Europe/Atlantis"');
+
+        new ColumnFormatter(displayTimezone: 'Europe/Atlantis');
+    }
+
     /** Without a display zone, nothing changes: what a report produced before 1.22, it still produces. */
     public function testWithoutADisplayTimezoneNothingShifts(): void
     {

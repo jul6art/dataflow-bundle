@@ -174,7 +174,7 @@ class DataflowExtension extends Extension implements PrependExtensionInterface
         $container->setParameter('dataflow.csrf_token_id', $tokenId);
 
         $zone = $config['display_timezone'] ?? null;
-        \assert(null === $zone || \is_string($zone), 'Validated by the configuration tree.');
+        \assert(null === $zone || \is_string($zone), 'A scalar node: a string or null; ColumnFormatter checks the zone once resolved.');
         $container->setParameter('dataflow.display_timezone', $zone);
 
         $import = $config['import'] ?? [];

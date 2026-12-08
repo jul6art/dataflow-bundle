@@ -7,7 +7,7 @@ Tabular import, export and report engine for Symfony
 
 <p align="left">
     <a href="https://opensource.org/licenses/MIT" target="_blank"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License"></a>
-    <img src="https://img.shields.io/static/v1?label=stable&message=v1.22.0&color=0ea5e9" alt="Version">
+    <img src="https://img.shields.io/static/v1?label=stable&message=v1.22.1&color=0ea5e9" alt="Version">
 </p>
 
 Everything a management application needs to move tabular data across its own boundary: writing a
@@ -347,7 +347,7 @@ container —, so set the zone a person reads them in, once:
 
 ```yaml
 dataflow:
-    display_timezone: 'Europe/Luxembourg'   # null (the default): shown in the zone they were stored in
+    display_timezone: 'Europe/Luxembourg'   # or '%app.display_timezone%'; null (the default): the stored zone
 ```
 
 A date-time formatted as a date takes its date in that zone; a date with no time of day never moves.

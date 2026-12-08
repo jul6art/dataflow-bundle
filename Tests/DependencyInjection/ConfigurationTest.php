@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Jul6Art\DataflowBundle\Tests\DependencyInjection;
 
 use Jul6Art\DataflowBundle\DependencyInjection\Configuration;
+use Jul6Art\DataflowBundle\Report\Format\ColumnFormatter;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -65,13 +66,15 @@ final class ConfigurationTest extends TestCase
         self::assertSame(self::DEFAULTS, $this->process([]));
     }
 
-    /** ⚠️ A zone PHP does not know would only fail at the first report run (1.22): refused when the container compiles. */
-    public function testAnUnknownDisplayTimezoneIsRefused(): void
+    /**
+     * ⚠️ **The zone may be a parameter** (1.22.1): an application points it at its own display zone
+     * (`'%app.display_timezone%'`, itself read from the environment), and the tree sees the placeholder, not the zone —
+     * checking it here refused every such configuration. {@see ColumnFormatter} checks the RESOLVED value.
+     */
+    public function testTheDisplayTimezoneMayBeAParameter(): void
     {
+        self::assertSame('%app.display_timezone%', $this->process([['display_timezone' => '%app.display_timezone%']])['display_timezone'] ?? null);
         self::assertSame('Europe/Luxembourg', $this->process([['display_timezone' => 'Europe/Luxembourg']])['display_timezone'] ?? null);
-
-        $this->expectException(InvalidConfigurationException::class);
-        $this->process([['display_timezone' => 'Europe/Atlantis']]);
     }
 
     public function testLaterConfigsOverrideEarlierOnes(): void
