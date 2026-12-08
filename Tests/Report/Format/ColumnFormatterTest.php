@@ -118,7 +118,7 @@ final class ColumnFormatterTest extends TestCase
     public function testAnUnknownDisplayTimezoneIsRefused(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('"Europe/Atlantis"');
+        $this->expectExceptionMessageIsOrContains('"Europe/Atlantis"');
 
         new ColumnFormatter(displayTimezone: 'Europe/Atlantis');
     }
