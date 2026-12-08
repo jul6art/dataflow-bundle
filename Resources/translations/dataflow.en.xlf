@@ -466,6 +466,10 @@
                 <source>dataflow.import.screen.back</source>
                 <target>Back</target>
             </trans-unit>
+            <trans-unit id="dataflow.import.screen.breadcrumb" resname="dataflow.import.screen.breadcrumb">
+                <source>dataflow.import.screen.breadcrumb</source>
+                <target>Breadcrumb</target>
+            </trans-unit>
             <trans-unit id="dataflow.import.screen.mapping" resname="dataflow.import.screen.mapping">
                 <source>dataflow.import.screen.mapping</source>
                 <target>Columns</target>

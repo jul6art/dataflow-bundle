@@ -78,6 +78,38 @@ final class ImportScreensTest extends WebTestCase
         self::assertSame('Dates as YYYY-MM-DD.', $crawler->filter('[data-dataflow-hint]')->text(), 'The import\'s own advice.');
     }
 
+    /**
+     * ⚠️ **A return link the application names becomes a breadcrumb** (1.22): « ← Back » above a screen whose every
+     * sibling opens on « Members › Import members ». The parent is a link, the screen's title the current page.
+     */
+    public function testANamedReturnLinkBecomesABreadcrumb(): void
+    {
+        $crawler = $this->client->request('GET', '/fruit/import');
+
+        $trail = $crawler->filter('nav[aria-label="Breadcrumb"]');
+        self::assertCount(1, $trail);
+        self::assertSame('Fruits', $trail->filter('a[href="/fruits"]')->text());
+        self::assertSame('Import fruits', $trail->filter('[aria-current="page"]')->text());
+        self::assertCount(0, $crawler->filter('.fa-arrow-left'), 'No « Back » arrow when the trail says where back is.');
+    }
+
+    /** Without a name, the screen keeps its « Back » link: an application that passes none sees no change. */
+    public function testAnUnnamedReturnLinkStaysABackLink(): void
+    {
+        $crawler = $this->client->request('GET', '/small/import');
+
+        self::assertCount(1, $crawler->filter('a[href="/fruits"] .fa-arrow-left'));
+        self::assertCount(0, $crawler->filter('nav[aria-label="Breadcrumb"]'));
+    }
+
+    /** « Cancel » carries the × it carries on every form of the ecosystem. */
+    public function testCancelCarriesItsIcon(): void
+    {
+        $crawler = $this->client->request('GET', '/fruit/import');
+
+        self::assertCount(1, $crawler->filter('.form-actions a.btn-secondary[href="/fruits"] i.fa-xmark'));
+    }
+
     public function testAnActorWithoutTheImportsRightIsRefusedOnEveryAction(): void
     {
         $this->client->loginUser(new InMemoryUser('visitor', 'x', ['ROLE_USER']), 'main');

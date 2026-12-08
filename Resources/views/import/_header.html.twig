@@ -4,14 +4,28 @@
     ⚠️ Only the imports of the same route — one `{entity}` apart — and in their declared order, which carries the most useful information of the
     screen when one import needs another first: a site needs its customer, an asset its site.
 #}
+{# `title_parameters`, from the definition's templateContext(): the object the import belongs to, named. #}
+{% set screen_title = (prefix ~ '.' ~ step ~ '.title')|trans(title_parameters|default({}), domain) %}
 <div class="mb-6">
-    <nav class="text-xs text-slate-400 dark:text-slate-500 mb-3">
-        <a href="{{ path(back.route, back.parameters) }}" class="hover:text-slate-700 dark:hover:text-slate-300">
-            <i class="fa-solid fa-arrow-left"></i> {{ 'dataflow.import.screen.back'|trans({}, 'dataflow') }}
-        </a>
-    </nav>
-    {# `title_parameters`, from the definition's templateContext(): the object the import belongs to, named. #}
-    <h1 class="text-2xl font-bold text-slate-900 dark:text-slate-100">{{ (prefix ~ '.' ~ step ~ '.title')|trans(title_parameters|default({}), domain) }}</h1>
+    {#
+        ⚠️ A return link the application NAMES becomes a breadcrumb (1.22): the parent as a link, this screen as the
+        current page — the markup of the applications' own trails. Without a name, the « ← Back » link of before.
+        `break-all`: a long parent name stays readable at 360 px.
+    #}
+    {% if back.label is not null %}
+        <nav class="text-xs text-slate-400 dark:text-slate-500 mb-3 break-all" aria-label="{{ 'dataflow.import.screen.breadcrumb'|trans({}, 'dataflow') }}">
+            <a href="{{ path(back.route, back.parameters) }}" class="hover:text-slate-700 dark:hover:text-slate-300">{{ back.label }}</a>
+            <span class="mx-2" aria-hidden="true">/</span>
+            <span class="text-slate-600 dark:text-slate-400" aria-current="page">{{ screen_title }}</span>
+        </nav>
+    {% else %}
+        <nav class="text-xs text-slate-400 dark:text-slate-500 mb-3">
+            <a href="{{ path(back.route, back.parameters) }}" class="hover:text-slate-700 dark:hover:text-slate-300">
+                <i class="fa-solid fa-arrow-left"></i> {{ 'dataflow.import.screen.back'|trans({}, 'dataflow') }}
+            </a>
+        </nav>
+    {% endif %}
+    <h1 class="text-2xl font-bold text-slate-900 dark:text-slate-100">{{ screen_title }}</h1>
     <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">{{ (prefix ~ '.' ~ step ~ '.subtitle')|trans(title_parameters|default({}), domain) }}</p>
 
     {% if step == 'new' and imports|length > 1 %}

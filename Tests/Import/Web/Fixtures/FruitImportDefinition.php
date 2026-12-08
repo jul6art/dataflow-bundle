@@ -45,6 +45,7 @@ final class FruitImportDefinition extends AbstractImportDefinition
         private readonly ?ImportRoutes $routes = null,
         private readonly string $prefix = 'fruit.import',
         private readonly array $templates = [],
+        private readonly ?string $returnLabel = null,
     ) {
     }
 
@@ -147,7 +148,7 @@ final class FruitImportDefinition extends AbstractImportDefinition
     #[\Override]
     public function returnTo(ImportContext $context): ImportLink
     {
-        return new ImportLink('fruit_list');
+        return new ImportLink('fruit_list', label: $this->returnLabel);
     }
 
     #[\Override]

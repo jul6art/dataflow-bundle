@@ -96,7 +96,7 @@ final class ScreensKernel extends Kernel
 
         $services = $container->services();
         $services->set('fruit', FruitImportDefinition::class)->public()
-            ->args(['fruit', false, null, null, 'fruit.import', ['report' => 'fruit_report.html.twig']])
+            ->args(['fruit', false, null, null, 'fruit.import', ['report' => 'fruit_report.html.twig'], 'Fruits'])
             ->tag('dataflow.import', ['key' => 'fruit', 'priority' => 20]);
         $services->set('small_fruit', FruitImportDefinition::class)->public()
             ->args(['small_fruit', false, 64, inline_service(ImportRoutes::class)->args(['small_upload', 'small_mapping', 'small_run'])])

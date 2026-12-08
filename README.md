@@ -7,7 +7,7 @@ Tabular import, export and report engine for Symfony
 
 <p align="left">
     <a href="https://opensource.org/licenses/MIT" target="_blank"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License"></a>
-    <img src="https://img.shields.io/static/v1?label=stable&message=v1.21.0&color=0ea5e9" alt="Version">
+    <img src="https://img.shields.io/static/v1?label=stable&message=v1.22.0&color=0ea5e9" alt="Version">
 </p>
 
 Everything a management application needs to move tabular data across its own boundary: writing a
@@ -774,6 +774,11 @@ its words (`translationDomain()`, `translationPrefix()`: `<prefix>.new.title`, `
 `<prefix>.result.title`, `<prefix>.field.<field>`), its routes and where "back" leads, and runs the
 import: `import($path, $mapping, ImportContext $context): ImportResult`. The context carries the
 account and the route's parameters — the `{id}` of the object an import belongs to.
+
+Where "back" leads is an `ImportLink`. Give it the parent screen's name and the screens open on a
+breadcrumb — `new ImportLink('app_member_index', label: 'Members')` reads « Members / Import members »
+(1.22); without a name, they keep their « ← Back » link. The trail's `aria-label` is the key
+`dataflow.import.screen.breadcrumb`: translate it in your `dataflow` catalogues when you name the link.
 
 The bundle declares no route. Name them yourself, with the import's key in `_import`:
 
