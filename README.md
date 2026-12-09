@@ -7,7 +7,7 @@ Tabular import, export and report engine for Symfony
 
 <p align="left">
     <a href="https://opensource.org/licenses/MIT" target="_blank"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License"></a>
-    <img src="https://img.shields.io/static/v1?label=stable&message=v1.22.1&color=0ea5e9" alt="Version">
+    <img src="https://img.shields.io/static/v1?label=stable&message=v1.22.2&color=0ea5e9" alt="Version">
 </p>
 
 Everything a management application needs to move tabular data across its own boundary: writing a
@@ -1113,12 +1113,12 @@ Quality assurance
 -----------------
 
 ```shell
-composer qa            # cs-check + rector-check + phpstan (level max) + phpunit
+composer qa            # cs-check + rector-check + twigcs + phpstan (level max) + phpunit
 ```
 
 Run `composer qa`, not the single tool you have in mind: the CI's "Coding standards" job runs
-Rector too, and its `lowest deps` job installs the minimum of every constraint — which is where
-this ecosystem has repeatedly found what a local run could not.
+Rector and twigcs too, and its `lowest deps` job installs the minimum of every constraint —
+which is where this ecosystem has repeatedly found what a local run could not.
 
 `extra.symfony.require` states which Symfony line this bundle targets; the CI enforces it with
 `SYMFONY_REQUIRE` on both the highest and the lowest job. A local `composer install` may still
