@@ -45,10 +45,10 @@
 {% set entities = entities|default({}) %}
 {% set can_share = can_share|default(false) %}
 {% set steps = [
-    {key: 'entity',  target: 'stepEntity',  label: 'dataflow.builder.step.entity',  icon: 'fa-cube'},
+    {key: 'entity', target: 'stepEntity', label: 'dataflow.builder.step.entity', icon: 'fa-cube'},
     {key: 'columns', target: 'stepColumns', label: 'dataflow.builder.step.columns', icon: 'fa-list-check'},
     {key: 'filters', target: 'stepFilters', label: 'dataflow.builder.step.filters', icon: 'fa-filter'},
-    {key: 'export',  target: 'stepExport',  label: 'dataflow.builder.step.export',  icon: 'fa-magnifying-glass-chart'}
+    {key: 'export', target: 'stepExport', label: 'dataflow.builder.step.export', icon: 'fa-magnifying-glass-chart'}
 ] %}
 
 <div data-controller="{{ stimulus }}"
