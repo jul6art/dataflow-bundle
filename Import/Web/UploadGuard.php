@@ -37,7 +37,12 @@ final readonly class UploadGuard
      */
     public function refusalOf(mixed $file, ?int $maxBytes = null): ?string
     {
-        if (!$file instanceof UploadedFile || !$file->isValid()) {
+        // No file at all is not a failed transfer: « try again » sent the user to repeat what they never did.
+        if (!$file instanceof UploadedFile || \UPLOAD_ERR_NO_FILE === $file->getError()) {
+            return 'dataflow.import.error.no_file';
+        }
+
+        if (!$file->isValid()) {
             return 'dataflow.import.error.upload_failed';
         }
 

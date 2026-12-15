@@ -398,6 +398,10 @@
                 <source>dataflow.builder.export.share_scope_organization</source>
                 <target>Share with my colleagues</target>
             </trans-unit>
+            <trans-unit id="dataflow.import.error.no_file" resname="dataflow.import.error.no_file">
+                <source>dataflow.import.error.no_file</source>
+                <target>Choose a CSV file.</target>
+            </trans-unit>
             <trans-unit id="dataflow.import.error.upload_failed" resname="dataflow.import.error.upload_failed">
                 <source>dataflow.import.error.upload_failed</source>
                 <target>The file could not be uploaded. Try again.</target>

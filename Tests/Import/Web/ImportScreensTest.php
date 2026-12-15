@@ -145,6 +145,34 @@ final class ImportScreensTest extends WebTestCase
         self::assertSame('This file is not a CSV file.', $crawler->filter('[data-dataflow-error]')->text());
     }
 
+    /**
+     * Sent without a file: « Choose a CSV file. », on the drop zone — not « The file could not be uploaded. Try
+     * again. », the words of a failed transfer, which sent the user to try again what they never did
+     * (devinthedocs, 2026-12-15). The field says it is refused and points to the message.
+     */
+    public function testAnUploadWithoutAFileAsksForOne(): void
+    {
+        $crawler = $this->client->request('GET', '/fruit/import');
+        $crawler = $this->client->submit($crawler->filter('form')->form());
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('Choose a CSV file.', $crawler->filter('[data-dataflow-error]')->text());
+        self::assertSame('dataflow-import-error', $crawler->filter('[data-dataflow-error]')->attr('id'));
+        self::assertSame('true', $crawler->filter('#dataflow-import-file')->attr('aria-invalid'));
+        self::assertSame('dataflow-import-error', $crawler->filter('#dataflow-import-file')->attr('aria-describedby'));
+        self::assertCount(1, $crawler->filter('label[for="dataflow-import-file"].dataflow-dropzone--error'), 'La zone de dépôt se voit refusée.');
+    }
+
+    public function testAFailedTransferKeepsItsOwnMessage(): void
+    {
+        $failed = new UploadedFile($this->path("name\napple\n", 'fruits.csv'), 'fruits.csv', null, \UPLOAD_ERR_PARTIAL, true);
+        $token = $this->client->request('GET', '/fruit/import')->filter('input[name="_token"]')->attr('value');
+        $crawler = $this->client->request('POST', '/fruit/import', ['_token' => $token], ['file' => $failed]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('The file could not be uploaded. Try again.', $crawler->filter('[data-dataflow-error]')->text());
+    }
+
     public function testAnUploadWithoutItsTokenIsRefused(): void
     {
         $this->client->request('POST', '/fruit/import', ['_token' => 'forged'], ['file' => $this->file("name\napple\n")]);
