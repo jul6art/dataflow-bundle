@@ -14,13 +14,14 @@
     #}
     {% if back.label is not null %}
         <nav class="text-xs text-slate-400 dark:text-slate-500 mb-3 break-all" aria-label="{{ 'dataflow.import.screen.breadcrumb'|trans({}, 'dataflow') }}">
-            <a href="{{ path(back.route, back.parameters) }}" class="hover:text-slate-700 dark:hover:text-slate-300">{{ back.label }}</a>
+            {# 44 px under a finger below `lg`, the desktop line unchanged. #}
+            <a href="{{ path(back.route, back.parameters) }}" class="inline-flex items-center min-h-11 lg:min-h-0 hover:text-slate-700 dark:hover:text-slate-300">{{ back.label }}</a>
             <span class="mx-2" aria-hidden="true">/</span>
             <span class="text-slate-600 dark:text-slate-400" aria-current="page">{{ screen_title }}</span>
         </nav>
     {% else %}
         <nav class="text-xs text-slate-400 dark:text-slate-500 mb-3">
-            <a href="{{ path(back.route, back.parameters) }}" class="hover:text-slate-700 dark:hover:text-slate-300">
+            <a href="{{ path(back.route, back.parameters) }}" class="inline-flex items-center gap-1 min-h-11 lg:min-h-0 hover:text-slate-700 dark:hover:text-slate-300">
                 <i class="fa-solid fa-arrow-left"></i> {{ 'dataflow.import.screen.back'|trans({}, 'dataflow') }}
             </a>
         </nav>

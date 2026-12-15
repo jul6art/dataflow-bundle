@@ -173,6 +173,21 @@ final class ImportScreensTest extends WebTestCase
         self::assertSame('The file could not be uploaded. Try again.', $crawler->filter('[data-dataflow-error]')->text());
     }
 
+    /**
+     * The way back takes 44 px under a finger below `lg`: « Retour » drew 56 × 15 on a phone (devinthedocs,
+     * 2026-12-15). Utilities, not `dataflow.css`: the consumers scan these templates, not all of them import the sheet.
+     */
+    public function testTheWayBackTakes44PxOnAPhone(): void
+    {
+        $crawler = $this->client->request('GET', '/fruit/import');
+
+        $back = $crawler->filter('[data-dataflow-step="upload"] nav a')->first();
+        self::assertCount(1, $back);
+        foreach (['inline-flex', 'items-center', 'min-h-11', 'lg:min-h-0'] as $class) {
+            self::assertContains($class, explode(' ', (string) $back->attr('class')), $class);
+        }
+    }
+
     public function testAnUploadWithoutItsTokenIsRefused(): void
     {
         $this->client->request('POST', '/fruit/import', ['_token' => 'forged'], ['file' => $this->file("name\napple\n")]);
