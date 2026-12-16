@@ -21,7 +21,7 @@ final class BuilderLabelsTest extends TestCase
 
         self::assertStringContainsString('${this._esc(this._labelTail(field))}</span>', $source, 'Le choix des colonnes affiche encore le chemin.');
         self::assertStringContainsString('this._renderColumnGroup(titles.get(relation) ?? relation, byRelation.get(relation), selected);', $source, 'Un groupe porte encore le chemin de sa relation.');
-        self::assertStringContainsString('${this._esc(this._labelTail(field))}</option>', $source, 'Le choix d\'un filtre affiche encore le chemin.');
+        self::assertStringContainsString('${this._esc(this._labelTail(field))}</option>', $source, "Le choix d'un filtre affiche encore le chemin.");
     }
 
     private static function file(string $path): string

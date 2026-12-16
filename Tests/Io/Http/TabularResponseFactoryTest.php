@@ -40,7 +40,7 @@ final class TabularResponseFactoryTest extends TestCase
         yield 'bare line feed' => ["contacts\nX-Injected: 1"];
         yield 'quote closing the parameter' => ['contacts"; x="1'];
         yield 'path traversal' => ['../../etc/passwd'];
-        yield 'semicolon starting a parameter' => ['contacts; filename*=utf-8\'\'evil'];
+        yield 'semicolon starting a parameter' => ["contacts; filename*=utf-8''evil"];
     }
 
     /**

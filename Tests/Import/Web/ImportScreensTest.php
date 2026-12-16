@@ -70,12 +70,12 @@ final class ImportScreensTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame('Import fruits', $crawler->filter('h1')->text());
-        self::assertSame('Import fruits · Orchard', $crawler->filter('title')->text(), 'The screen\'s title, then the layout\'s: the application\'s name.');
+        self::assertSame('Import fruits · Orchard', $crawler->filter('title')->text(), "The screen's title, then the layout's: the application's name.");
         self::assertCount(1, $crawler->filter('input[type=file][name=file]'));
         self::assertCount(1, $crawler->filter('[data-dataflow-template]'));
         self::assertCount(1, $crawler->filter('input[name=_token]'));
         self::assertSame('A CSV of fruits from Normandy', $crawler->filter('h1 + p')->text(), 'The object the import belongs to, named in its subtitle.');
-        self::assertSame('Dates as YYYY-MM-DD.', $crawler->filter('[data-dataflow-hint]')->text(), 'The import\'s own advice.');
+        self::assertSame('Dates as YYYY-MM-DD.', $crawler->filter('[data-dataflow-hint]')->text(), "The import's own advice.");
     }
 
     /**
@@ -309,7 +309,7 @@ final class ImportScreensTest extends WebTestCase
         $crawler = $this->client->submit($form);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertSame('The orchard is closed.', $crawler->filter('[data-dataflow-error]')->text(), 'The definition\'s key, in its domain.');
+        self::assertSame('The orchard is closed.', $crawler->filter('[data-dataflow-error]')->text(), "The definition's key, in its domain.");
         self::assertCount(1, glob($this->kernel()->importDirectory().'/*') ?: [], 'The file waits for the corrected mapping.');
 
         $this->definition('fruit')->refuseNext = null;
@@ -350,7 +350,7 @@ final class ImportScreensTest extends WebTestCase
         $crawler = $this->client->submit($this->client->followRedirect()->filter('form')->form(['mapping[0]' => 'name']));
 
         self::assertCount(1, $crawler->filter('a.btn-primary[href="/fruits"]'), 'Back to the list the definition names.');
-        self::assertSame('ripe', $crawler->filter('[data-fruit-note]')->text(), 'The definition\'s template, with the variables of its result.');
+        self::assertSame('ripe', $crawler->filter('[data-fruit-note]')->text(), "The definition's template, with the variables of its result.");
     }
 
     public function testThePreviewShowsTheFirstRowsAndWhatWouldBeOverwritten(): void

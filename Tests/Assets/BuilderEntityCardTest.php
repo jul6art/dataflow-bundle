@@ -20,7 +20,7 @@ final class BuilderEntityCardTest extends TestCase
     {
         $template = self::file('Resources/views/report/_builder.html.twig');
 
-        self::assertMatchesRegularExpression('/<label class="dataflow-choice">\s*<input type="radio" name="entity" value="\{\{ fqcn \}\}" class="dataflow-choice-input"/', $template, 'Une entité du constructeur n\'est plus une carte.');
+        self::assertMatchesRegularExpression('/<label class="dataflow-choice">\s*<input type="radio" name="entity" value="\{\{ fqcn \}\}" class="dataflow-choice-input"/', $template, "Une entité du constructeur n'est plus une carte.");
         self::assertStringContainsString('<span class="dataflow-choice-label">', $template);
 
         $css = self::file('assets/styles/dataflow.css');

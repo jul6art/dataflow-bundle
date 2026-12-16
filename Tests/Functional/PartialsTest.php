@@ -359,7 +359,7 @@ final class PartialsTest extends AbstractFunctionalTestCase
         ]);
 
         self::assertStringContainsString('<option value="email" selected>email *</option>', $html, 'No label translated: the key, marked as required.');
-        self::assertMatchesRegularExpression('#name="mapping\[0\]".*?<option value="email" >#s', $html, 'The submitted mapping wins over the inspection\'s.');
+        self::assertMatchesRegularExpression('#name="mapping\[0\]".*?<option value="email" >#s', $html, "The submitted mapping wins over the inspection's.");
     }
 
     /**
