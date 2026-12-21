@@ -132,10 +132,11 @@
     @apply text-[10px] uppercase tracking-wide text-slate-500 font-semibold;
 }
 
-/* A value its field cannot read (1.23): said under the input, in words — the red border alone
-   would carry the information by colour only. */
+/* A value its field cannot read: said in words on a line of its own under the filter — the red
+   border alone would carry the information by colour only, and inside the value's column the line
+   pushed the field and the operator out of line with it. */
 .dataflow-filter-error {
-    @apply text-xs text-red-600 dark:text-red-400;
+    @apply basis-full -mt-1 text-xs text-red-600 dark:text-red-400;
 }
 
 .dataflow-filter input[aria-invalid] {

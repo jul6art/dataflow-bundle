@@ -746,13 +746,13 @@ export default class extends Controller {
             </div>
             <div class="flex flex-col gap-1 flex-1 min-w-[180px]">
                 <label class="dataflow-filter-label">${this._esc(t('dataflow.builder.filters.label.value'))}</label>
-                <div class="flex items-center gap-2">${this._valueInputs(filter)}</div>
-                <p class="dataflow-filter-error" data-filter-error hidden>${this._esc(this._invalidMessage(filter))}</p>
+                <div class="flex items-center gap-2">${this._valueInputs(filter, index)}</div>
             </div>
             <button type="button" class="btn-secondary text-xs !text-red-500" data-k="remove"
                     title="${this._esc(t('dataflow.builder.filters.remove'))}">
                 <i class="fa-solid fa-trash"></i>
             </button>
+            <p class="dataflow-filter-error" id="dataflow-filter-error-${index}" data-filter-error hidden>${this._esc(this._invalidMessage(filter))}</p>
         `;
 
         this._enhanceFilterSelects(inner);
@@ -992,13 +992,14 @@ export default class extends Controller {
         return t('dataflow.builder.filters.invalid.number');
     }
 
-    _valueInputs(filter) {
+    _valueInputs(filter, index) {
         const operator = this.constructor.OPERATORS.find((candidate) => candidate.code === filter.op);
         const arity = operator ? operator.arity : 1;
         const kind = this._kindOf(filter.path);
         const hint = this._hint(kind);
         const mode = 'integer' === kind || 'number' === kind ? ' inputmode="decimal"' : '';
-        const input = (key, placeholder) => `<input type="text" class="form-control text-xs flex-1"${mode} placeholder="${this._esc(placeholder)}" title="${this._esc(hint)}" value="${this._esc(filter[key] ?? '')}" data-k="${key}">`;
+        // ⚠️ Described by the line under the row, so a screen reader reads what the field expects with the input.
+        const input = (key, placeholder) => `<input type="text" class="form-control text-xs flex-1"${mode} placeholder="${this._esc(placeholder)}" title="${this._esc(hint)}" value="${this._esc(filter[key] ?? '')}" data-k="${key}" aria-describedby="dataflow-filter-error-${index}">`;
 
         if (0 === arity) {
             return `<span class="dataflow-empty flex-1">${this._esc(t('dataflow.builder.filters.no_value'))}</span>`;
