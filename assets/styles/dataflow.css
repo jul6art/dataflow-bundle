@@ -132,6 +132,16 @@
     @apply text-[10px] uppercase tracking-wide text-slate-500 font-semibold;
 }
 
+/* A value its field cannot read (1.23): said under the input, in words — the red border alone
+   would carry the information by colour only. */
+.dataflow-filter-error {
+    @apply text-xs text-red-600 dark:text-red-400;
+}
+
+.dataflow-filter input[aria-invalid] {
+    @apply border-red-500 dark:border-red-400;
+}
+
 /* ── Preview ───────────────────────────────────────────────────────────────────────────────── */
 
 .dataflow-preview-th {

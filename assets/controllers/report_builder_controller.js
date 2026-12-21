@@ -58,6 +58,137 @@ import { t } from '@jul6art/core-bundle/i18n/registry';
 
 const STEPS = ['entity', 'columns', 'filters', 'export'];
 
+/*
+ * What a filter value may be, by the family of its field — the reading of
+ * `Jul6Art\DataflowBundle\Report\Filter\DateCriterion` and `NumericValue`, so a value the server
+ * would refuse is pointed at under its own input instead of failing the whole preview.
+ *
+ * ⚠️ The server stays the judge: this only spares a round trip, and a value it lets through is
+ * read again there. Kept as close to the PHP as two languages allow — a looser check here costs a
+ * generic error toast, a stricter one would refuse what the server reads.
+ */
+const DATE_WORDS = [
+    'today', "aujourd'hui", 'aujourdhui', 'auj', 'heute', 'haut', 'hoje',
+    'yesterday', 'hier', 'gestern', 'gëschter', 'ontem',
+    'tomorrow', 'demain', 'morgen', 'muer', 'amanhã', 'amanha',
+];
+const DATE_UNITS = [
+    'd', 'j', 't', 'day', 'days', 'jour', 'jours', 'tag', 'tage', 'dag', 'deeg', 'dia', 'dias',
+    'w', 's', 'week', 'weeks', 'sem', 'semaine', 'semaines', 'woche', 'wochen', 'woch', 'semana', 'semanas',
+    'm', 'mo', 'month', 'months', 'mois', 'monat', 'monate', 'mount', 'méint', 'mes', 'meses',
+    'y', 'a', 'year', 'years', 'an', 'ans', 'année', 'années', 'annee', 'annees', 'jahr', 'jahre', 'joer', 'ano', 'anos',
+];
+const WILDCARD = /^[%*_?x]+$/;
+
+/** A date: a period, or a pattern when `patterns` (an equality, a « contains », a list) allows one. */
+function readableDate(typed, patterns) {
+    const value = typed.trim().toLowerCase().replace(/’/g, "'").replace(/\s+/g, ' ');
+
+    if (DATE_WORDS.includes(value)) {
+        return true;
+    }
+
+    // An ISO instant with its zone, read exactly (what a datatable sends an export).
+    if (/^\d{4}-\d{2}-\d{2}t\d{2}:\d{2}(:\d{2}(\.\d{1,6})?)?(z|[+-]\d{2}:?\d{2})$/.test(value)) {
+        return !Number.isNaN(new Date(value.toUpperCase()).getTime());
+    }
+
+    const offset = value.match(/^[+-] ?\d{1,4} ?(\p{L}+)\.?$/u);
+
+    if (offset) {
+        return DATE_UNITS.includes(offset[1]);
+    }
+
+    const match = value.match(/^(--)?(\d{1,4}|[%*_?x]+)(?:([-/.])(\d{1,4}|[%*_?x]+)(?:\3(\d{1,4}|[%*_?x]+))?)?(?:[ t](\d{1,2})[:h](\d{2})(?::(\d{2}))?)?$/);
+
+    if (!match) {
+        return false;
+    }
+
+    const tokens = [match[2], match[4], match[5]].filter((token) => undefined !== token && '' !== token);
+    const dashed = '-' === (match[3] ?? '-');
+    const isYear = (token) => /^\d{4}$/.test(token);
+    let ordered;
+
+    if (3 === tokens.length) {
+        ordered = isYear(tokens[0]) || (!isYear(tokens[2]) && dashed) ? tokens : [tokens[2], tokens[1], tokens[0]];
+    } else if (2 === tokens.length) {
+        if ('--' === match[1]) ordered = ['%', tokens[0], tokens[1]];
+        else if (isYear(tokens[0]) || (dashed && WILDCARD.test(tokens[0]))) ordered = [tokens[0], tokens[1], '%'];
+        else if (isYear(tokens[1])) ordered = [tokens[1], tokens[0], '%'];
+        else ordered = dashed ? ['%', tokens[0], tokens[1]] : ['%', tokens[1], tokens[0]];
+    } else {
+        ordered = [tokens[0], '%', '%'];
+    }
+
+    if ('--' === match[1] && 2 !== tokens.length) {
+        return false;
+    }
+
+    const parts = [];
+
+    for (const [index, [min, max]] of [[1000, 9999], [1, 12], [1, 31]].entries()) {
+        const token = ordered[index];
+
+        if (WILDCARD.test(token)) {
+            parts.push(null);
+            continue;
+        }
+
+        if ((0 === index && !isYear(token)) || (0 !== index && token.length > 2) || Number(token) < min || Number(token) > max) {
+            return false;
+        }
+
+        parts.push(Number(token));
+    }
+
+    const [year, month, day] = parts;
+    const time = undefined !== match[6];
+
+    if (time && (Number(match[6]) > 23 || Number(match[7]) > 59 || Number(match[8] ?? 0) > 59)) {
+        return false;
+    }
+
+    const exists = (y, m, d) => new Date(Date.UTC(y, m - 1, d)).getUTCDate() === d;
+
+    // A period: a prefix of year, month, day.
+    if (null !== year && (null !== month || null === day)) {
+        return (null === day || exists(year, month, day)) && (!time || null !== day);
+    }
+
+    // A pattern: no time, a day that exists in some year, and an operator that takes one.
+    return patterns && !time && (null === month || null === day || exists(2000, month, day));
+}
+
+/** A number written with a comma or a point, thousands grouped by spaces, points, commas or apostrophes. */
+function readableNumber(typed, integer) {
+    let value = typed.replace(/[\s\u00A0\u202F']/g, '');
+    const commas = (value.match(/,/g) || []).length;
+    const points = (value.match(/\./g) || []).length;
+
+    if (commas > 0 && points > 0) {
+        const decimalIsComma = value.lastIndexOf(',') > value.lastIndexOf('.');
+
+        if ((decimalIsComma ? commas : points) > 1) {
+            return false;
+        }
+
+        value = decimalIsComma ? value.replace(/\./g, '').replace(',', '.') : value.replace(/,/g, '');
+    } else if (commas > 1 || points > 1) {
+        const separator = commas > 1 ? ',' : '.';
+
+        if (!new RegExp(`^[+-]?\\d{1,3}(\\${separator}\\d{3})+$`).test(value)) {
+            return false;
+        }
+
+        value = value.split(separator).join('');
+    } else {
+        value = value.replace(',', '.');
+    }
+
+    return /^[+-]?\d+(\.\d+)?$/.test(value) && (!integer || /^[+-]?\d+(\.0+)?$/.test(value));
+}
+
 /** How many rows the preview asks for. A preview is a shape check, not a report. */
 const PREVIEW_ROWS = 50;
 
@@ -104,6 +235,11 @@ export default class extends Controller {
      * carries and the enum does not is refused by the interpreter, in silence — the filter is
      * simply dropped — so the two are kept in step by `ReportSpecInterpreter`'s own test rather
      * than by hope.
+     *
+     * ⚠️ A filter offers only the operators its FIELD takes (`field.operators`, from the catalogue,
+     * 1.23): `contains` on a date, `greater than` on a yes/no went to the database as typed, which
+     * refused them. This list is the fallback for a catalogue older than that, and gives each
+     * code its arity.
      */
     static OPERATORS = [
         { code: 'eq', arity: 1 },
@@ -606,11 +742,12 @@ export default class extends Controller {
             </div>
             <div class="flex flex-col gap-1 min-w-[140px]">
                 <label class="dataflow-filter-label">${this._esc(t('dataflow.builder.filters.label.operator'))}</label>
-                <select class="form-control text-xs" data-k="op">${this._operatorOptions(filter.op)}</select>
+                <select class="form-control text-xs" data-k="op">${this._operatorOptions(filter)}</select>
             </div>
             <div class="flex flex-col gap-1 flex-1 min-w-[180px]">
                 <label class="dataflow-filter-label">${this._esc(t('dataflow.builder.filters.label.value'))}</label>
                 <div class="flex items-center gap-2">${this._valueInputs(filter)}</div>
+                <p class="dataflow-filter-error" data-filter-error hidden>${this._esc(this._invalidMessage(filter))}</p>
             </div>
             <button type="button" class="btn-secondary text-xs !text-red-500" data-k="remove"
                     title="${this._esc(t('dataflow.builder.filters.remove'))}">
@@ -633,9 +770,16 @@ export default class extends Controller {
             element.addEventListener('change', (event) => {
                 this._filters[index][element.dataset.k] = event.target.value;
 
-                // Changing the operator changes how many values it takes, so the inputs are rebuilt.
-                if ('op' === element.dataset.k) {
+                // Changing the operator changes how many values it takes, and changing the field its
+                // family — what it offers and what its value looks like — so the inputs are rebuilt.
+                if ('path' === element.dataset.k) {
+                    this._fitOperator(this._filters[index]);
+                }
+
+                if ('op' === element.dataset.k || 'path' === element.dataset.k) {
                     this._renderFilters();
+                } else {
+                    this._markInvalid(inner, false);
                 }
             });
         });
@@ -643,6 +787,125 @@ export default class extends Controller {
         card.appendChild(inner);
 
         return card;
+    }
+
+    /** The catalogue's entry of a filter's field, or null while none is chosen. */
+    _fieldOf(path) {
+        return this._availableFields.find((field) => field.path === path) ?? null;
+    }
+
+    /** The family of a filter's field (`text`, `date`, `number`…), text while none is chosen. */
+    _kindOf(path) {
+        const field = this._fieldOf(path);
+
+        return field?.kind ?? 'text';
+    }
+
+    /** The operators a filter may take: its field's, in the catalogue's order, else all of them. */
+    _operatorsOf(path) {
+        const field = this._fieldOf(path);
+        const offered = field?.operators;
+
+        if (!Array.isArray(offered)) {
+            return this.constructor.OPERATORS;
+        }
+
+        return offered
+            .map((code) => this.constructor.OPERATORS.find((operator) => operator.code === code))
+            .filter((operator) => undefined !== operator);
+    }
+
+    /** A field changed: its operator stays if the new field takes it, else the field's first. */
+    _fitOperator(filter) {
+        const operators = this._operatorsOf(filter.path);
+
+        if (operators.length > 0 && !operators.some((operator) => operator.code === filter.op)) {
+            filter.op = operators[0].code;
+            filter.value = '';
+            filter.value2 = null;
+        }
+    }
+
+    /**
+     * Whether a filter's values can be read for its field — blank reads as « no filter ».
+     *
+     * ⚠️ Patterns (`%-07-29`) are an equality, a « contains » or a list: « after every 29th of
+     * July » means nothing, and the server refuses it too.
+     */
+    _readable(filter) {
+        const kind = this._kindOf(filter.path);
+        const operator = this.constructor.OPERATORS.find((candidate) => candidate.code === filter.op);
+        const arity = operator ? operator.arity : 1;
+        const patterns = ['eq', 'neq', 'like', 'nlike', 'in', 'nin'].includes(filter.op);
+        const one = (typed) => {
+            const value = String(typed ?? '').trim();
+
+            if ('' === value) {
+                return true;
+            }
+
+            if ('date' === kind || 'datetime' === kind) {
+                return readableDate(value, patterns);
+            }
+
+            if ('time' === kind) {
+                return /^\d{1,2}[:h][0-5]\d(:[0-5]\d)?$/i.test(value) && Number(value.split(/[:h]/i)[0]) <= 23;
+            }
+
+            if ('integer' === kind || 'number' === kind) {
+                return readableNumber(value, 'integer' === kind);
+            }
+
+            return true;
+        };
+
+        if (0 === arity) {
+            return true;
+        }
+
+        if ('list' === arity) {
+            return String(filter.value ?? '').split(',').every(one);
+        }
+
+        return one(filter.value) && (2 !== arity || one(filter.value2));
+    }
+
+    _markInvalid(inner, invalid) {
+        inner.querySelectorAll('input[data-k^="value"]').forEach((input) => {
+            input.toggleAttribute('aria-invalid', invalid);
+        });
+
+        const message = inner.querySelector('[data-filter-error]');
+
+        if (message) {
+            message.hidden = !invalid;
+        }
+    }
+
+    /**
+     * Points at every filter whose value its field cannot take, before anything is sent.
+     *
+     * @returns {boolean} true when every filter can be read
+     */
+    _checkFilters() {
+        const cards = this.filtersListTarget.querySelectorAll('.dataflow-filter');
+        let readable = true;
+
+        this._filters.forEach((filter, index) => {
+            const ok = '' === filter.path || this._readable(filter);
+
+            if (cards[index]) {
+                this._markInvalid(cards[index], !ok);
+            }
+
+            readable = readable && ok;
+        });
+
+        if (!readable) {
+            this._toast(t('dataflow.builder.error.filter_invalid'), 'error');
+        }
+
+        return readable;
     }
 
     /**
@@ -683,6 +946,7 @@ export default class extends Controller {
         });
 
         enhance(inner.querySelector('[data-k="op"]'), { 'allow-clear': 'false' });
+        enhance(inner.querySelector('select[data-k="value"]'), { 'allow-clear': 'false' });
     }
 
     _pathOptions(selectedPath) {
@@ -702,19 +966,57 @@ export default class extends Controller {
         return html;
     }
 
-    _operatorOptions(selected) {
-        return this.constructor.OPERATORS
-            .map((operator) => `<option value="${operator.code}" ${operator.code === selected ? 'selected' : ''}>${this._esc(t(`dataflow.filter.op.${operator.code}`))}</option>`)
+    _operatorOptions(filter) {
+        return this._operatorsOf(filter.path)
+            .map((operator) => `<option value="${operator.code}" ${operator.code === filter.op ? 'selected' : ''}>${this._esc(t(`dataflow.filter.op.${operator.code}`))}</option>`)
             .join('');
+    }
+
+    /** What a value of the field looks like, shown in its input and as its tooltip. */
+    _hint(kind) {
+        if ('date' === kind || 'datetime' === kind) return t('dataflow.builder.filters.placeholder.date');
+        if ('time' === kind) return t('dataflow.builder.filters.placeholder.time');
+        if ('integer' === kind || 'number' === kind) return t('dataflow.builder.filters.placeholder.number');
+
+        return t('dataflow.builder.filters.placeholder.value');
+    }
+
+    /** The line under a value its field cannot read: what the field expects. */
+    _invalidMessage(filter) {
+        const kind = this._kindOf(filter.path);
+
+        if ('date' === kind || 'datetime' === kind) return t('dataflow.builder.filters.invalid.date');
+        if ('time' === kind) return t('dataflow.builder.filters.invalid.time');
+        if ('integer' === kind) return t('dataflow.builder.filters.invalid.integer');
+
+        return t('dataflow.builder.filters.invalid.number');
     }
 
     _valueInputs(filter) {
         const operator = this.constructor.OPERATORS.find((candidate) => candidate.code === filter.op);
         const arity = operator ? operator.arity : 1;
-        const input = (key, placeholder) => `<input type="text" class="form-control text-xs flex-1" placeholder="${this._esc(placeholder)}" value="${this._esc(filter[key] ?? '')}" data-k="${key}">`;
+        const kind = this._kindOf(filter.path);
+        const hint = this._hint(kind);
+        const mode = 'integer' === kind || 'number' === kind ? ' inputmode="decimal"' : '';
+        const input = (key, placeholder) => `<input type="text" class="form-control text-xs flex-1"${mode} placeholder="${this._esc(placeholder)}" title="${this._esc(hint)}" value="${this._esc(filter[key] ?? '')}" data-k="${key}">`;
 
         if (0 === arity) {
             return `<span class="dataflow-empty flex-1">${this._esc(t('dataflow.builder.filters.no_value'))}</span>`;
+        }
+
+        // A yes/no is chosen, not typed: « oui », « true » and « 1 » all mean the same to the server,
+        // and a list says so without a word.
+        if ('boolean' === kind && 1 === arity) {
+            const chosen = String(filter.value ?? '');
+
+            if ('' === chosen) {
+                filter.value = '1';
+            }
+
+            return `<select class="form-control text-xs flex-1" data-k="value">
+                <option value="1" ${'0' !== chosen ? 'selected' : ''}>${this._esc(t('dataflow.builder.filters.yes'))}</option>
+                <option value="0" ${'0' === chosen ? 'selected' : ''}>${this._esc(t('dataflow.builder.filters.no'))}</option>
+            </select>`;
         }
 
         if (2 === arity) {
@@ -725,9 +1027,7 @@ export default class extends Controller {
             ].join('');
         }
 
-        return input('value', 'list' === arity
-            ? t('dataflow.builder.filters.placeholder.list')
-            : t('dataflow.builder.filters.placeholder.value'));
+        return input('value', 'list' === arity ? t('dataflow.builder.filters.placeholder.list') : hint);
     }
 
     // ── Step 4 — preview, export, save ──────────────────────────────────────────────────────────
@@ -748,6 +1048,10 @@ export default class extends Controller {
             return;
         }
 
+        if (!this._checkFilters()) {
+            return;
+        }
+
         const form = this._definition();
         form.append('limit', String(this.previewRowsValue));
 
@@ -762,7 +1066,11 @@ export default class extends Controller {
             });
 
             if (!response.ok) {
-                this._toast(t('dataflow.builder.error.preview_failed'), 'error');
+                // ⚠️ A 4xx is a report the server refused — a field or a value it cannot take — and
+                // says so; anything else is a failure of the server, which the person cannot fix.
+                this._toast(response.status >= 400 && response.status < 500
+                    ? t('dataflow.builder.error.refused')
+                    : t('dataflow.builder.error.preview_failed'), 'error');
 
                 return;
             }
@@ -812,6 +1120,10 @@ export default class extends Controller {
             return;
         }
 
+        if (!this._checkFilters()) {
+            return;
+        }
+
         const form = this._definition();
         form.append('format', format);
 
@@ -825,7 +1137,9 @@ export default class extends Controller {
             });
 
             if (!response.ok) {
-                this._toast(t('dataflow.builder.error.export_failed'), 'error');
+                this._toast(response.status >= 400 && response.status < 500
+                    ? t('dataflow.builder.error.refused')
+                    : t('dataflow.builder.error.export_failed'), 'error');
 
                 return;
             }
@@ -861,6 +1175,10 @@ export default class extends Controller {
         if (!this.saveUrlValue) {
             this._toast(t('dataflow.builder.error.not_configured'), 'error');
 
+            return;
+        }
+
+        if (!this._checkFilters()) {
             return;
         }
 

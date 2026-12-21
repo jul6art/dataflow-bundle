@@ -32,7 +32,7 @@ final class ReportFieldWireShapeTest extends TestCase
      *
      * @var list<string>
      */
-    private const array READ_BY_THE_CONTROLLER = ['path', 'label', 'traversed'];
+    private const array READ_BY_THE_CONTROLLER = ['path', 'label', 'traversed', 'kind', 'operators'];
 
     public function testTheWireShapeIsTheNamesTheCatalogueKnows(): void
     {
@@ -87,8 +87,8 @@ final class ReportFieldWireShapeTest extends TestCase
      * this test did first, and it reported `label` as unread — which would have invited someone to
      * drop `label` from the wire shape and blank every column name.
      *
-     * `type` is deliberately absent from the list: the catalogue offers it for a filter widget the
-     * builder does not choose yet.
+     * `type` is deliberately absent from the list: the builder chooses its filter widget from `kind`,
+     * the family the catalogue derives from the type, so that no screen keeps a copy of that table.
      */
     public function testTheControllerReadsExactlyThosePropertiesOffAField(): void
     {
@@ -98,7 +98,7 @@ final class ReportFieldWireShapeTest extends TestCase
         $sort = preg_match('/_sortFields\(fields\) \{(.*?)\n    \}/s', $source, $matches);
         self::assertSame(1, $sort, 'The field sort has moved or changed shape.');
 
-        preg_match_all('/\bfield\.([a-zA-Z]+)/', $source, $named);
+        preg_match_all('/\bfield\??\.([a-zA-Z]+)/', $source, $named);
         preg_match_all('/\b[ab]\.([a-zA-Z]+)/', $matches[1], $compared);
 
         $read = array_values(array_unique([...$named[1], ...$compared[1]]));

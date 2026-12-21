@@ -70,6 +70,14 @@
                 <source>dataflow.builder.error.preview_failed</source>
                 <target>The preview could not be built.</target>
             </trans-unit>
+            <trans-unit id="dataflow.builder.error.refused" resname="dataflow.builder.error.refused">
+                <source>dataflow.builder.error.refused</source>
+                <target>The report was refused: check the fields and the values of its filters.</target>
+            </trans-unit>
+            <trans-unit id="dataflow.builder.error.filter_invalid" resname="dataflow.builder.error.filter_invalid">
+                <source>dataflow.builder.error.filter_invalid</source>
+                <target>A filter holds a value its field cannot read: it is marked below.</target>
+            </trans-unit>
             <trans-unit id="dataflow.builder.error.export_failed" resname="dataflow.builder.error.export_failed">
                 <source>dataflow.builder.error.export_failed</source>
                 <target>The export could not be built.</target>
@@ -138,6 +146,30 @@
                 <source>dataflow.builder.filters.remove</source>
                 <target>Remove this filter</target>
             </trans-unit>
+            <trans-unit id="dataflow.builder.filters.yes" resname="dataflow.builder.filters.yes">
+                <source>dataflow.builder.filters.yes</source>
+                <target>Yes</target>
+            </trans-unit>
+            <trans-unit id="dataflow.builder.filters.no" resname="dataflow.builder.filters.no">
+                <source>dataflow.builder.filters.no</source>
+                <target>No</target>
+            </trans-unit>
+            <trans-unit id="dataflow.builder.filters.invalid.date" resname="dataflow.builder.filters.invalid.date">
+                <source>dataflow.builder.filters.invalid.date</source>
+                <target>A date: 1984-10-01, 01/10/1984, a month (1984-10), a year, a pattern (%-07-29: every 29 July), or today, -7d.</target>
+            </trans-unit>
+            <trans-unit id="dataflow.builder.filters.invalid.time" resname="dataflow.builder.filters.invalid.time">
+                <source>dataflow.builder.filters.invalid.time</source>
+                <target>A time of day: 13:45.</target>
+            </trans-unit>
+            <trans-unit id="dataflow.builder.filters.invalid.integer" resname="dataflow.builder.filters.invalid.integer">
+                <source>dataflow.builder.filters.invalid.integer</source>
+                <target>A whole number: 12, 1 234.</target>
+            </trans-unit>
+            <trans-unit id="dataflow.builder.filters.invalid.number" resname="dataflow.builder.filters.invalid.number">
+                <source>dataflow.builder.filters.invalid.number</source>
+                <target>A number: 12.5, 12,5, 1 234.56.</target>
+            </trans-unit>
             <trans-unit id="dataflow.builder.filters.between_separator" resname="dataflow.builder.filters.between_separator">
                 <source>dataflow.builder.filters.between_separator</source>
                 <target>and</target>
@@ -149,6 +181,18 @@
             <trans-unit id="dataflow.builder.filters.placeholder.value" resname="dataflow.builder.filters.placeholder.value">
                 <source>dataflow.builder.filters.placeholder.value</source>
                 <target>Value</target>
+            </trans-unit>
+            <trans-unit id="dataflow.builder.filters.placeholder.date" resname="dataflow.builder.filters.placeholder.date">
+                <source>dataflow.builder.filters.placeholder.date</source>
+                <target>1984-10-01, 1984-10, %-07-29, today, -7d</target>
+            </trans-unit>
+            <trans-unit id="dataflow.builder.filters.placeholder.time" resname="dataflow.builder.filters.placeholder.time">
+                <source>dataflow.builder.filters.placeholder.time</source>
+                <target>13:45</target>
+            </trans-unit>
+            <trans-unit id="dataflow.builder.filters.placeholder.number" resname="dataflow.builder.filters.placeholder.number">
+                <source>dataflow.builder.filters.placeholder.number</source>
+                <target>12.5</target>
             </trans-unit>
             <trans-unit id="dataflow.builder.filters.placeholder.list" resname="dataflow.builder.filters.placeholder.list">
                 <source>dataflow.builder.filters.placeholder.list</source>

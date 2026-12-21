@@ -7,7 +7,7 @@ Tabular import, export and report engine for Symfony
 
 <p align="left">
     <a href="https://opensource.org/licenses/MIT" target="_blank"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License"></a>
-    <img src="https://img.shields.io/static/v1?label=stable&message=v1.22.3&color=0ea5e9" alt="Version">
+    <img src="https://img.shields.io/static/v1?label=stable&message=v1.23.0&color=0ea5e9" alt="Version">
 </p>
 
 Everything a management application needs to move tabular data across its own boundary: writing a
@@ -338,7 +338,8 @@ narrows nothing. `contains` on a number, a yes/no or a time reads as `=`, so a r
 keeps its rows.
 
 `ReportField::toArray()` carries the family (`kind`) and its operators (`operators`, the default
-first): a screen offers those and picks its value widget from the family.
+first): a screen offers those and picks its value widget from the family. The shipped controller
+does, and points at a value its field cannot read under the input, before anything is sent.
 
 ⚠️ **A pattern needs a date part, which DQL lacks.** The runner registers `DATAFLOW_DATE_PART` on
 the entity manager it runs on, the first time a pattern needs it — `EXTRACT` on MariaDB, MySQL,
