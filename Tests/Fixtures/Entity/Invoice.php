@@ -42,6 +42,13 @@ class Invoice
     #[ORM\Column]
     public bool $paid = false;
 
+    /**
+     * A long text, nullable: what a filter searches beyond a short string, and where an empty
+     * string and a null have to read alike.
+     */
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    public ?string $memo = null;
+
     #[ORM\Column(length: 20, enumType: InvoiceStatus::class)]
     public InvoiceStatus $status = InvoiceStatus::Draft;
 

@@ -34,15 +34,35 @@ final class ReportFieldWireShapeTest extends TestCase
      */
     private const array READ_BY_THE_CONTROLLER = ['path', 'label', 'traversed'];
 
-    public function testTheWireShapeIsTheFourNamesTheCatalogueKnows(): void
+    public function testTheWireShapeIsTheNamesTheCatalogueKnows(): void
     {
         $wire = new ReportField('customer.name', 'customer › name', 'string', true)->toArray();
 
-        self::assertSame(['path', 'label', 'type', 'traversed'], array_keys($wire));
+        self::assertSame(['path', 'label', 'type', 'traversed', 'kind', 'operators'], array_keys($wire));
         self::assertSame('customer.name', $wire['path']);
         self::assertSame('customer › name', $wire['label']);
         self::assertSame('string', $wire['type']);
         self::assertTrue($wire['traversed']);
+        self::assertSame('text', $wire['kind']);
+        self::assertSame('like', $wire['operators'][0], 'A text filter starts on "contains".');
+    }
+
+    /**
+     * ⚠️ A date offers no `starts with` and a yes/no no `greater than`: the screen offers what the
+     * family takes, so that the runner never has to refuse what a person was offered.
+     */
+    public function testTheOperatorsFollowTheFamilyOfTheField(): void
+    {
+        $date = new ReportField('issuedAt', 'issuedAt', 'date_immutable')->toArray();
+        $flag = new ReportField('paid', 'paid', 'boolean')->toArray();
+        $blob = new ReportField('scan', 'scan', 'blob')->toArray();
+
+        self::assertSame('date', $date['kind']);
+        self::assertSame('eq', $date['operators'][0]);
+        self::assertContains('between', $date['operators']);
+        self::assertNotContains('starts', $date['operators']);
+        self::assertSame(['eq', 'neq', 'isNull', 'isNotNull'], $flag['operators']);
+        self::assertSame(['isNull', 'isNotNull'], $blob['operators']);
     }
 
     /**

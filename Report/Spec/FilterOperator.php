@@ -28,6 +28,9 @@ enum FilterOperator: string
     case LessThan = 'lt';
     case LessThanOrEqual = 'lte';
     case Contains = 'like';
+    case NotContains = 'nlike';
+    case StartsWith = 'starts';
+    case EndsWith = 'ends';
     case In = 'in';
     case NotIn = 'nin';
     case IsNull = 'isNull';
@@ -44,6 +47,18 @@ enum FilterOperator: string
             self::Between => 2,
             default => 1,
         };
+    }
+
+    /**
+     * Whether the operator keeps the rows the field leaves EMPTY.
+     *
+     * ⚠️ SQL drops a null from `x <> 'a'`, `x NOT IN (…)` and `x NOT LIKE …` alike, and a person
+     * reads « is not a » as « everything else », empty ones included: a report of the invoices
+     * whose customer is not Client A lost every invoice without a customer, in silence.
+     */
+    public function keepsEmpty(): bool
+    {
+        return self::NotEquals === $this || self::NotIn === $this || self::NotContains === $this;
     }
 
     /**

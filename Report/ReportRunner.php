@@ -12,10 +12,9 @@ use Jul6Art\DataflowBundle\Report\Catalog\EntityCatalog;
 use Jul6Art\DataflowBundle\Report\Catalog\FieldCatalog;
 use Jul6Art\DataflowBundle\Report\Catalog\FieldFormatResolverInterface;
 use Jul6Art\DataflowBundle\Report\Format\ColumnFormat;
+use Jul6Art\DataflowBundle\Report\Filter\FilterCompiler;
 use Jul6Art\DataflowBundle\Report\Format\ColumnFormatter;
-use Jul6Art\DataflowBundle\Report\Spec\FilterOperator;
 use Jul6Art\DataflowBundle\Report\Spec\ReportColumn;
-use Jul6Art\DataflowBundle\Report\Spec\ReportFilter;
 use Jul6Art\DataflowBundle\Report\Spec\ReportSpec;
 use Jul6Art\DataflowBundle\Report\Transformer\ValueTransformerChain;
 
@@ -66,6 +65,7 @@ final readonly class ReportRunner
         private ValueTransformerChain $transformers = new ValueTransformerChain(),
         private ColumnFormatter $columnFormatter = new ColumnFormatter(),
         private ?FieldFormatResolverInterface $formats = null,
+        private FilterCompiler $filterCompiler = new FilterCompiler(),
     ) {
     }
 
@@ -74,7 +74,8 @@ final readonly class ReportRunner
      *                                                           scoping; receives the query builder
      *                                                           and the root alias
      *
-     * @throws \DomainException when the entity or one of the paths is not reportable for this actor
+     * @throws \DomainException                                              when the entity or one of the paths is not reportable for this actor
+     * @throws \Jul6Art\DataflowBundle\Report\Filter\InvalidFilterValueException when a filter's value cannot be read for its field (a \DomainException too)
      */
     public function run(
         ReportSpec $spec,
@@ -189,7 +190,7 @@ final readonly class ReportRunner
 
         foreach ($spec->filters as $filter) {
             $fieldType = $this->fields->typeOf($spec->rootEntity, $actor, $filter->path);
-            $this->applyFilter($qb, $this->resolve($qb, $filter->path, $joins, $aliases), $filter, $parameters, $fieldType);
+            $this->filterCompiler->apply($qb, $this->resolve($qb, $filter->path, $joins, $aliases), $filter, $fieldType, $parameters);
         }
 
         return $qb
@@ -300,105 +301,5 @@ final readonly class ReportRunner
         } catch (\Throwable) {
             return null;
         }
-    }
-
-    private function applyFilter(QueryBuilder $qb, string $expression, ReportFilter $filter, int &$parameters, ?string $fieldType): void
-    {
-        // ⚠️ A valueless operator binds nothing. The enum's arity is the single place that decides,
-        // so a stale payload cannot bind a parameter the DQL never names.
-        if (0 === $filter->operator->arity()) {
-            $qb->andWhere(\sprintf(
-                '%s IS %sNULL',
-                $expression,
-                FilterOperator::IsNotNull === $filter->operator ? 'NOT ' : '',
-            ));
-
-            return;
-        }
-
-        $name = 'p'.(++$parameters);
-        $value = $this->castForField($filter->value, $fieldType);
-
-        if (FilterOperator::Between === $filter->operator) {
-            $second = 'p'.(++$parameters);
-            $qb->andWhere(\sprintf('%s BETWEEN :%s AND :%s', $expression, $name, $second))
-                ->setParameter($name, $value)
-                ->setParameter($second, $this->castForField($filter->secondValue, $fieldType));
-
-            return;
-        }
-
-        if (FilterOperator::Contains === $filter->operator) {
-            // ⚠️ A non-scalar reaching `like` is a payload defect, not a value: stringifying an
-            // array would bind the word "Array" and match nothing, in silence.
-            $needle = \is_scalar($filter->value) ? (string) $filter->value : '';
-
-            $qb->andWhere(\sprintf('LOWER(%s) LIKE LOWER(:%s)', $expression, $name))
-                ->setParameter($name, '%'.$needle.'%');
-
-            return;
-        }
-
-        // ⚠️ A list operator needs its parentheses: `x IN :p` is a DQL syntax error, and
-        // `x IN (:p)` with an array parameter is what Doctrine expands into a list.
-        $qb->andWhere(\sprintf(
-            $filter->operator->takesList() ? '%s %s (:%s)' : '%s %s :%s',
-            $expression,
-            $this->comparison($filter->operator),
-            $name,
-        ))->setParameter($name, $value);
-    }
-
-    /**
-     * ⚠️ A filter's value ALWAYS arrives as a string — it is parsed off a query string, whether
-     * typed by a user or read from a `static`/`api` datatable option (`"true"` / `"false"`). Bound
-     * as-is against a Doctrine `boolean` column, `root.isActive = :p1` compares the STORED boolean
-     * to the literal text — which a weakly-typed driver (SQLite) never matches, either way, and a
-     * strict one rejects outright: found on the first `static` filter wired through a real export,
-     * silently rendering zero rows instead of the expected count.
-     *
-     * ⚠️ Scoped to `boolean` alone, not attempted generically for every Doctrine type: an `integer`
-     * or `decimal` column already round-trips a numeric STRING correctly through most drivers' own
-     * parameter binding, and guessing a cast for every type this bundle does not exercise would
-     * trade one silent wrong answer for another, less understood one.
-     */
-    private function castForField(mixed $value, ?string $fieldType): mixed
-    {
-        if ('boolean' !== $fieldType) {
-            return $value;
-        }
-
-        if (\is_array($value)) {
-            return \array_map(
-                static fn (mixed $v): mixed => \is_string($v) ? \filter_var($v, \FILTER_VALIDATE_BOOLEAN) : $v,
-                $value,
-            );
-        }
-
-        return \is_string($value) ? \filter_var($value, \FILTER_VALIDATE_BOOLEAN) : $value;
-    }
-
-    /**
-     * ⚠️ `match` without a default arm, so adding a case to {@see FilterOperator} without teaching
-     * the runner about it is a **compile-time** concern rather than an unhandled branch at run
-     * time. The version this replaces had a `default: throw`, which turned a forgotten operator
-     * into a failure in front of whoever opened the report.
-     */
-    private function comparison(FilterOperator $operator): string
-    {
-        return match ($operator) {
-            FilterOperator::Equals => '=',
-            FilterOperator::NotEquals => '<>',
-            FilterOperator::GreaterThan => '>',
-            FilterOperator::GreaterThanOrEqual => '>=',
-            FilterOperator::LessThan => '<',
-            FilterOperator::LessThanOrEqual => '<=',
-            FilterOperator::In => 'IN',
-            FilterOperator::NotIn => 'NOT IN',
-            FilterOperator::Contains,
-            FilterOperator::Between,
-            FilterOperator::IsNull,
-            FilterOperator::IsNotNull => throw new \LogicException('Handled before this point.'),
-        };
     }
 }

@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Jul6Art\DataflowBundle\Report\Catalog;
 
+use Jul6Art\DataflowBundle\Report\Filter\FieldKind;
+use Jul6Art\DataflowBundle\Report\Spec\FilterOperator;
+
 /**
  * One field a report may select: its dotted path, a label, its Doctrine type.
  *
@@ -45,15 +48,24 @@ final readonly class ReportField
      * array. Hand-rolling is what let the names drift in the first place, and the endpoint is
      * project code the bundle's tests cannot see.
      *
-     * @return array{path: string, label: string, type: string, traversed: bool}
+     * ⚠️ `kind` and `operators` (1.23) say what a filter on this field can be: its family, and the
+     * operators that mean something on it, the default first. A screen offers those and no other, and
+     * picks its value widget from the family — rather than offering `contains` on a date and letting
+     * the database refuse it.
+     *
+     * @return array{path: string, label: string, type: string, traversed: bool, kind: string, operators: list<string>}
      */
     public function toArray(): array
     {
+        $kind = FieldKind::of($this->type);
+
         return [
             'path' => $this->path,
             'label' => $this->label,
             'type' => $this->type,
             'traversed' => $this->traversed,
+            'kind' => $kind->value,
+            'operators' => \array_map(static fn (FilterOperator $operator): string => $operator->value, $kind->operators()),
         ];
     }
 }

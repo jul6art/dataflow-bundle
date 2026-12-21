@@ -234,6 +234,18 @@
                 <source>dataflow.filter.op.like</source>
                 <target>contains</target>
             </trans-unit>
+            <trans-unit id="dataflow.filter.op.nlike" resname="dataflow.filter.op.nlike">
+                <source>dataflow.filter.op.nlike</source>
+                <target>does not contain</target>
+            </trans-unit>
+            <trans-unit id="dataflow.filter.op.starts" resname="dataflow.filter.op.starts">
+                <source>dataflow.filter.op.starts</source>
+                <target>starts with</target>
+            </trans-unit>
+            <trans-unit id="dataflow.filter.op.ends" resname="dataflow.filter.op.ends">
+                <source>dataflow.filter.op.ends</source>
+                <target>ends with</target>
+            </trans-unit>
             <trans-unit id="dataflow.filter.op.in" resname="dataflow.filter.op.in">
                 <source>dataflow.filter.op.in</source>
                 <target>is one of</target>

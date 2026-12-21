@@ -306,14 +306,44 @@ copies of a 50 000-row result set before emitting a byte.
 `$scope` closure receiving the query builder and the root alias. Inventing an `organization`
 column here would fit one consumer and silently return everything for the others.
 
-⚠️ **A filter's value on a `boolean` field is cast from its string shape.** `ReportFilter::$value`
-routinely arrives as `"true"` / `"false"` — parsed off a query string, whatever built the spec — and
-bound as-is against a real Doctrine `boolean` column, a plain `=` compares the stored value to the
-literal text, which no driver ever matches either way. The runner reads the field's own Doctrine
-type from `FieldCatalog` and applies `filter_var(…, FILTER_VALIDATE_BOOLEAN)` before binding, for
-every operator that carries a value. Every other Doctrine type is left alone — most already
-round-trip a numeric string correctly through their driver's own parameter binding, and guessing a
-cast for a type this bundle does not exercise would trade one silent wrong answer for another.
+### Filters
+
+A filter is a field path, an operator and up to two values, and **its value is read for the family
+of its field** (`FieldKind`, derived from the Doctrine type) before anything reaches the query —
+never bound as typed. What cannot be read is refused with an `InvalidFilterValueException`, a
+`\DomainException` naming the field, the family and the value: your controller's 4xx, not a 500.
+
+| Family | Operators | A value reads… |
+| --- | --- | --- |
+| `text` | contains, does not contain, starts with, ends with, `=`, `≠`, in, not in, `<`…`>`, between, empty | as typed; in `contains`, `%` and `*` glue two pieces, `_` is a letter |
+| `date`, `datetime` | `=`, `≠`, `<`…`>`, between, contains, does not contain, in, not in, empty | as a period or a pattern, below |
+| `time` | `=`, `≠`, `<`…`>`, between, empty | `13:45`, `13h45`, `13:45:10` |
+| `integer`, `number` | `=`, `≠`, `<`…`>`, between, in, not in, empty | `12,5`, `12.5`, `1 234,56`, `1.234,56`, `1,234.56` |
+| `boolean` | `=`, `≠`, empty | `1`/`0`, `true`/`false`, `yes`/`no`, `oui`/`non`, `ja`/`nein`, `sim`/`não` |
+| `blob` (blob, binary, json) | empty, not empty | — |
+
+A **date** is the span it names: `1984`, `1984-10`, `1984-10-01`, `1984-10-01 13:45`, day first as
+well (`01/10/1984`, `1.10.1984`, `10/1984`), relative to the clock (`today`, `aujourd'hui`, `hier`,
+`-7d`, `+1 mois`, `-2 semaines`), or an ISO instant with its zone (`2026-05-21T22:00:00.000Z`, what
+a datatable sends an export). Comparisons use the span: `= 1984-10` is October, `<= 1984-10-31`
+keeps the evening of the 31st on a datetime, `> 1984-10-15` starts on the 16th, `between` swaps
+reversed bounds and stays open on an empty one. A **pattern** has a wildcard where a span cannot
+say it — `%-07-29`, `--07-29` or `29/07` is every 29th of July, `1984-%-29` every 29th of 1984 — and
+is an equality, a « contains » or a list, never a comparison. A year has four digits: `194-10-30` is
+refused, not read as the year 194.
+
+What SQL says and a person does not mean is corrected: `≠`, `not in` and `does not contain` keep
+the rows whose field is empty; `is empty` on a text is null **or** blank; a value left empty
+narrows nothing. `contains` on a number, a yes/no or a time reads as `=`, so a report saved that way
+keeps its rows.
+
+`ReportField::toArray()` carries the family (`kind`) and its operators (`operators`, the default
+first): a screen offers those and picks its value widget from the family.
+
+⚠️ **A pattern needs a date part, which DQL lacks.** The runner registers `DATAFLOW_DATE_PART` on
+the entity manager it runs on, the first time a pattern needs it — `EXTRACT` on MariaDB, MySQL,
+PostgreSQL and Oracle, `STRFTIME` on SQLite, `DATEPART` on SQL Server, `YEAR()`/`MONTH()`/`DAY()`
+elsewhere. Nothing to configure, on any number of entity managers.
 
 ### Formatting a column
 
@@ -1084,7 +1114,7 @@ two columns called `email`, and the import then reads a plausible wrong column f
 ### Translation keys
 
 Every key starts with `dataflow.` and the bundle ships the English catalogue. Two families are read
-through a variable and so are invisible to a scanner — the twelve filter operator labels and the
+through a variable and so are invisible to a scanner — the fifteen filter operator labels and the
 four step labels — and `DeclaredTranslationKeys` names them for your guard:
 
 ```php
