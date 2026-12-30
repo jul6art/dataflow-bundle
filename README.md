@@ -958,8 +958,8 @@ of that name exists.
 @import '@jul6art/dataflow-bundle/styles/dataflow.css';
 ```
 
-> ⚠️ **Add this bundle's `assets/` to Tailwind's `content`.** A class used only in the bundle's
-> JavaScript is otherwise purged from the production stylesheet — and only from that one, which is
+> ⚠️ **Add this bundle's `assets/` to the files Tailwind scans** (`@source` in the stylesheet, `content`
+> in the configuration under Tailwind 3). A class used only in the bundle's JavaScript is otherwise purged from the production stylesheet — and only from that one, which is
 > the worst place to find out.
 
 ⚠️ **The stylesheet uses Tailwind's default palette only — `sky` is its accent.** A bundle cannot
